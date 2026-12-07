@@ -140,7 +140,7 @@ func (w *placing) charge(t Transaction, trip Trip, homeActive bool) {
 	if trip.VisaRun {
 		labels = append(labels, VisaRun)
 	}
-	w.put(t, w.Settings.Kinds.Big[w.Settings.Kinds.Of(t.Home, t.Details.Code)], labels, sourcePrefix+trip.Name, tripReason(trip.Name))
+	w.put(t, w.Settings.Kinds.Big[w.Settings.Kinds.Of(w.home(t), t.Details.Code)], labels, sourcePrefix+trip.Name, tripReason(trip.Name))
 	w.Keys[t.ID] = key
 	if flagged {
 		w.flag(t, Placed)
@@ -153,11 +153,16 @@ func (w *placing) staysHome(t Transaction) bool {
 	if slices.Contains(w.Settings.HomePayees, t.Payee) {
 		return true
 	}
-	category := t.Home.Category
+	return slices.Contains(w.Settings.StayHome, w.home(t).Category)
+}
+
+// home is t's home state: the state the other layers leave it in or, when that is the trips
+// layer's own placement, its state before the trips layer changed it, when the journal has it.
+func (w *placing) home(t Transaction) ledger.State {
 	if origin, ok := w.Origins[t.ID]; ok && t.Home.HasLabel(Label) {
-		category = origin.Category
+		return origin
 	}
-	return slices.Contains(w.Settings.StayHome, category)
+	return t.Home
 }
 
 // booking places a charge with a travel or lodging code outside every trip in its kind's
@@ -168,7 +173,7 @@ func (w *placing) booking(t Transaction) {
 	if !first && !t.State.HasLabel(Label) {
 		return
 	}
-	w.put(t, w.Settings.Kinds.Big[w.Settings.Kinds.Of(t.Home, t.Details.Code)], []string{Label, Booking}, sourcePrefix+Booking, tripReason(Booking))
+	w.put(t, w.Settings.Kinds.Big[w.Settings.Kinds.Of(w.home(t), t.Details.Code)], []string{Label, Booking}, sourcePrefix+Booking, tripReason(Booking))
 	w.Keys[t.ID] = key
 	if first && !t.Date.Before(w.Settings.Start) {
 		w.flag(t, Placed)

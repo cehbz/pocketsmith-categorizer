@@ -92,20 +92,28 @@ type Kinds struct {
 }
 
 // Of is the kind of a transaction whose home state is home, with merchant code: its Big
-// subcategory's, else its code's, else its home category's, else Discretionary.
+// subcategory's; else, when home's category is decided and mapped, the mapped kind; else its
+// code's; else, when home's guessed category is mapped, the mapped kind; else Discretionary.
 func (k Kinds) Of(home ledger.State, code string) Kind {
-	category := home.Category
-	if kind, ok := k.BigKind(category); ok {
+	if kind, ok := k.BigKind(home.Category); ok {
 		return kind
 	}
-	if kind, ok := k.Codes.Kind(code); ok {
+	mapped, ok := k.Home[home.Category]
+	if ok && decided(home) {
+		return mapped
+	}
+	if kind, coded := k.Codes.Kind(code); coded {
 		return kind
 	}
-	if kind, ok := k.Home[category]; ok {
-		return kind
+	if ok {
+		return mapped
 	}
 	return Discretionary
 }
+
+// decided reports whether s's category is a decision, a layer's or the user's, rather than
+// the ledger's guess: a guess needs review and carries no categorizer label.
+func decided(s ledger.State) bool { return !s.NeedsReview || s.Owned() }
 
 // BigKind is the kind whose Big subcategory category is.
 func (k Kinds) BigKind(category ledger.CategoryID) (Kind, bool) {

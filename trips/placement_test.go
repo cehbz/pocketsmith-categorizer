@@ -283,7 +283,6 @@ func replaced(trip Trip, id int64, origin ledger.State) Placer {
 }
 
 func TestAPlacedChargesKindComesFromItsStateBeforeTheTripsLayerChangedIt(t *testing.T) {
-	pending(t)
 	// placed while its card record was pending, by the guessed category Travel, which the
 	// config doesn't map; its record now gives a lodging code
 	onTrip := ledger.State{Category: 104, NeedsReview: true, Labels: []string{Label, "trip-abroad"}}
@@ -297,7 +296,6 @@ func TestAPlacedChargesKindComesFromItsStateBeforeTheTripsLayerChangedIt(t *test
 }
 
 func TestAPlacedUserCategorizationKeepsItsCategorysKindWhateverTheCode(t *testing.T) {
-	pending(t)
 	// the user categorized a hotel's restaurant as Eating Out before the trip was listed
 	onTrip := ledger.State{Category: 102, Labels: []string{Label, "trip-abroad"}}
 	p := replaced(abroad, 1, ledger.State{Category: 5}).Place([]Transaction{txn(1, "2026-10-10", -30, "HOTEL", "7011", onTrip)})
@@ -305,7 +303,6 @@ func TestAPlacedUserCategorizationKeepsItsCategorysKindWhateverTheCode(t *testin
 }
 
 func TestAReceiptsCategoryOnATripOutranksTheCode(t *testing.T) {
-	pending(t)
 	// a delivery's receipt decided Eating In; the merchant's code is ground transport's
 	home := ledger.State{Category: 5, NeedsReview: true, Labels: []string{"grab-auto"}}
 	p := placer(abroad).Place([]Transaction{online(1, "2026-10-10", -9, "GRAB", "4121", home)})

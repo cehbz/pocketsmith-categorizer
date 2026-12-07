@@ -63,7 +63,6 @@ func TestWithoutACodeTheHomeCategoryGivesTheKind(t *testing.T) {
 }
 
 func TestADecidedCategoryOutranksTheCodeAndTheCodeOutranksAGuessedOne(t *testing.T) {
-	pending(t)
 	for _, c := range []struct {
 		name string
 		home ledger.State
