@@ -21,7 +21,8 @@ const Markup = 0.0029
 const (
 	refundAge  = 60     // most days a credit follows the purchase of the part it refunds
 	refundPost = 14     // most days after its date a credit's amount can have been converted
-	lagCost    = 0.001  // per day a charge follows its receipt
+	lagCost    = 0.001  // per day a charge is dated from its receipt's day, early or late
+	earlyDays  = 1      // days before its receipt's day a charge may be dated
 	ageCost    = 0.0001 // per day a credit follows the part it refunds
 	statusCost = 0.1    // per step from cancelled to undelivered to delivered; outweighs any amount's difference
 	impossible = 1e3    // finite stand-in for a forbidden pair; munkres rejects infinities
@@ -60,8 +61,8 @@ type Matching struct {
 // are matched together at the least total cost, and so are credits. A receipt with an amount
 // pays a charge whose USD is within m's tolerance of the receipt's THB at the reference rate
 // of a trading day: the receipt's, the one before it or the one after it, with the card's
-// markup, dated from the receipt's day to m's lag later. A receipt without an amount then
-// explains a charge within a day of it that no other receipt explains. A credit refunds a part
+// markup, dated from the day before the receipt's day to m's lag after it. A receipt without an
+// amount then explains a charge within a day of it that no other receipt explains. A credit refunds a part
 // with an amount bought up to 60 days before it, cancelled ahead of undelivered ahead of
 // delivered, whose THB is within m's tolerance of the credit's USD at a rate from the credit's
 // date to 14 days after it.
@@ -137,11 +138,11 @@ func (m Merchant) charges(receipts []Receipt, charges []ledger.Transaction, rate
 		for j, c := range charges {
 			lag := day.Between(d, c.Date)
 			e := closest(-c.Amount, want)
-			if lag < 0 || lag > m.Lag || e > m.Tolerance {
+			if lag < -earlyDays || lag > m.Lag || e > m.Tolerance {
 				cost[i][j] = impossible
 				continue
 			}
-			cost[i][j] = e + lagCost*float64(lag)
+			cost[i][j] = e + lagCost*math.Abs(float64(lag))
 		}
 	}
 	paid, err := assign(cost)
