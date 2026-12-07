@@ -89,7 +89,6 @@ func TestTransactionsStopsOnAnEmptyPage(t *testing.T) {
 }
 
 func TestRecordsKeepsThePostedAndPendingTransactionsOfTheMappedAccounts(t *testing.T) {
-	pending(t)
 	txs := []Transaction{
 		{ID: "t1", AccountID: "acc-1", Date: "2026-01-05", Amount: 12.5, Name: "CAFE 123", Merchant: "Cafe", Code: "5812", Channel: "in store"},
 		{ID: "t2", AccountID: "acc-1", Date: "2026-01-06", Amount: -3, Name: "REFUND", Channel: "online"},

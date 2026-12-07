@@ -120,7 +120,8 @@ type Card struct {
 	Accounts map[string]string
 }
 
-// Records lists the posted transactions on the mapped accounts dated from to to.
+// Records lists the transactions on the mapped accounts dated from to to, posted or still
+// pending.
 func (c Card) Records(ctx context.Context, from, to time.Time) ([]trips.Record, error) {
 	accounts, err := c.Client.Accounts(ctx)
 	if err != nil {
@@ -144,7 +145,7 @@ func (c Card) Records(ctx context.Context, from, to time.Time) ([]trips.Record, 
 	var out []trips.Record
 	for _, t := range txs {
 		name, ok := names[t.AccountID]
-		if !ok || t.Pending {
+		if !ok {
 			continue
 		}
 		d, err := day.Parse(t.Date)
