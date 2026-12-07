@@ -66,7 +66,7 @@ food = "Trip Food"
 discretionary = "Trip Other"
 cash = "Trip Cash"                   # cash withdrawn on a trip; the income estimate counts it as cash
 
-[trips.home]                         # home categories with a kind, for charges without a merchant code
+[trips.home]                         # home categories with a kind: a decided one outranks the merchant code, a guessed one applies when the code gives none
 food = ["Groceries", "Restaurants"]
 transport = ["Taxi"]
 cash = ["Cash"]                      # withdrawals and ATM fee rebates on the income account

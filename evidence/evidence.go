@@ -118,7 +118,7 @@ type Merchant struct {
 	Queries   []string // the Gmail searches finding its mail
 	Kinds     []Kind   // the kinds of parts it sells
 	Tolerance float64  // largest relative difference between a charge and its receipt
-	Lag       int      // most days a charge's ledger date follows its receipt's day
+	Lag       int      // most days a charge's ledger date follows its receipt's day; it may also precede it by a day (Match)
 	Reader    Reader
 
 	// From the user's config:
