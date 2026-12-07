@@ -9,7 +9,7 @@
 - Rename the Big category and its subcategories to Trips, with the config's `[trips.big]` table, so nothing reads `trips.trips`.
 - Trip kinds took two runs to settle: the run after the back-fill moved some trip charges between Big subcategories (a museum, an airport food court and a restaurant between Discretionary and Food, a ground-transport booking from Lodging to Transport, parking and valet to Transport), and the run after that applied nothing. Cause not investigated. Kind by merchant code also files taxi apps under Discretionary and a theme park under Lodging.
 - Two back-filled charges moved from Charity to Big stayed there after Charity became a stay-home category.
-- Five Grab receipts from 2026-10-28 to 2026-11-02 match no charge, though every Grab charge is on one card; two are a booking's second receipt whose first matched. Not investigated.
+- 34 Grab charges have no receipt and 11 Grab receipts pay no charge (`research.md`, E-receipt coverage); 7 of the 11 have an unpaid charge of the same fare days before them. Not investigated.
 - Each run lists every unmatched receipt again, including those whose charge hasn't posted yet.
 - Investigate replacing PocketSmith: fetching from every source it aggregates, a UI, and the PocketSmith features the user relies on. Start from first principles by interviewing the user on what they use PocketSmith for, then design from whole cloth.
 - The learner reads the 751 transactions in plain "Big" as the user's categorizations and can learn "Big" for a payee with two or more of them. Refuse a category that has subcategories, or move the old transactions into subcategories.
@@ -18,4 +18,5 @@
 - Trips are whole days, so a charge made at home on a trip's first or last day (before an evening flight out, after a morning flight home) is put on the trip. Give a trip a start and an end time, from the calendar's flights where it has them.
 - For discussion: a merchant that operates in one region only, as Grab does in Southeast Asia, can't have a charge on a trip elsewhere: such a charge was made at home. Give merchants a region in the config and keep their charges home on trips outside it.
 - A trip's inferred start runs days early: in-store charges at home at places new to the card, in the days before a trip, read as travel evidence and join the trip's run, so the hint shows a start before the listed one. Not investigated.
+- A trip charge's kind counts a reviewed category without a categorizer label as the user's decision, but PocketSmith's import guess stays on a charge the user reviews without changing it, so on a trip that guess outranks the merchant code (19 older trip charges moved by such guesses, 9 corrected by hand). Spec change: record each transaction's category when a run first sees it, and count a reviewed category equal to it as a guess.
 - Defining and editing trips is a hand edit of `trips.toml`; give it an easier interface.

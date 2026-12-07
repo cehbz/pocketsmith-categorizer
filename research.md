@@ -47,6 +47,11 @@ E-receipts, least-cost matching (295 priced Grab receipts, 318 Grab charges, 202
 - 5 of the 11 are ride receipts sent within 1.5 hours after New York midnight, their charge dated at booking on the day before; 4 are tip-sized receipts paired with interchangeable same-fare charges.
 - With an early day cheaper than a same-day one, 54 of 284 pairs fall at -1 and 96 receipts are reassigned, against 17 and 24 at equal cost.
 
+E-receipt coverage (Grab, 2026-10-26 to 2026-12-06, window -1..3):
+
+- 34 of 318 charges have no receipt and 11 of 295 receipts pay no charge. 20 of the 34 are dated in the first five days, and 3 are a few cents.
+- 7 of the 11 unpaid receipts have an unpaid charge of the same fare 2 to 7 days before them; 4 have none of their fare within -7..+14 days.
+
 ## Statements
 
 - Two statements of one account overlap on 2026-06-11 and share 2 bookings.
