@@ -17,6 +17,7 @@ const (
 	Undecided      = "attention-undecided"
 	MonthlyIncome  = "attention-monthly-income"
 	IncomeMismatch = "attention-income-mismatch"
+	WeakCardMatch  = "attention-card-record"
 )
 
 const (

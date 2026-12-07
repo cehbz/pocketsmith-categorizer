@@ -35,6 +35,7 @@ type Details struct {
 	Merchant string
 	Code     string
 	InStore  bool
+	Weak     bool // the record shares no payee word with the transaction
 }
 
 const (
@@ -44,7 +45,8 @@ const (
 
 // Match gives each ledger transaction on the records' accounts the details of the record it
 // became: the same cents with the opposite sign, dated 2 days before to 5 days after it, the
-// most shared payee words, then the nearest date. Each record matches at most once.
+// most shared payee words, then the nearest date. Each record matches at most once. A match
+// sharing no payee word is weak.
 func Match(txs []ledger.Transaction, recs []Record) map[int64]Details {
 	type key struct {
 		account string
@@ -81,7 +83,7 @@ func Match(txs []ledger.Transaction, recs []Record) map[int64]Details {
 		if best >= 0 {
 			used[best] = true
 			r := recs[best]
-			out[t.ID] = Details{Merchant: r.Merchant, Code: r.Code, InStore: r.InStore}
+			out[t.ID] = Details{Merchant: r.Merchant, Code: r.Code, InStore: r.InStore, Weak: bestWords == 0}
 		}
 	}
 	return out

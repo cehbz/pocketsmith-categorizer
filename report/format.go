@@ -23,6 +23,7 @@ var phrases = map[string]string{
 	attention.Undecided:      "no category decided",
 	attention.MonthlyIncome:  "monthly income",
 	attention.IncomeMismatch: "income off the estimate",
+	attention.WeakCardMatch:  "card record shares no word with the payee",
 	trips.Placed:             "placed on a trip",
 	trips.Unsure:             "trip placement in doubt",
 }

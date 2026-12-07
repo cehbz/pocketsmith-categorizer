@@ -10,6 +10,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/cehbz/pocketsmith-categorizer/attention"
 	"github.com/cehbz/pocketsmith-categorizer/categorize"
 	"github.com/cehbz/pocketsmith-categorizer/config"
 	"github.com/cehbz/pocketsmith-categorizer/decide"
@@ -165,9 +166,16 @@ func (r runner) run(ctx context.Context, s *session, out io.Writer) error {
 	for id, rs := range pl.Reasons {
 		j.reasons[id] = append(j.reasons[id], rs...)
 	}
+	weak := map[int64]bool{}
+	for _, t := range card {
+		weak[t.ID] = t.Details.Weak
+	}
 	for _, id := range j.judged { // what the evidence can't explain needs the user once
 		if rs := ex.reasons[id]; len(rs) > 0 {
 			j.reasons[id] = append(j.reasons[id], rs...)
+		}
+		if weak[id] {
+			j.reasons[id] = append(j.reasons[id], attention.WeakCardMatch)
 		}
 	}
 	plan.Flag(byID, j.reasons)

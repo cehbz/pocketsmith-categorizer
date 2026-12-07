@@ -76,3 +76,12 @@ func TestMatchUsesARecordOnce(t *testing.T) {
 		t.Errorf("Match = %+v, want only the earlier transaction matched", got)
 	}
 }
+
+func TestAMatchWhoseRecordSharesNoPayeeWordIsWeak(t *testing.T) {
+	txs := []ledger.Transaction{ltx(1, "2026-03-10", -8, "CAFE CORNER", "Card"), ltx(2, "2026-03-10", -3, "BAKERY", "Card")}
+	recs := []Record{rec("shares", "2026-03-11", 8, "CORNER CAFE", "Cafe"), rec("none", "2026-03-11", 3, "TOLL ROAD", "Toll")}
+	got := Match(txs, recs)
+	if got[1].Weak || !got[2].Weak || got[2].Merchant != "Toll" {
+		t.Errorf("Match = %+v, want 1 matched and not weak, 2 matched to Toll and weak", got)
+	}
+}

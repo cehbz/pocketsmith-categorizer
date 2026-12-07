@@ -919,3 +919,24 @@ func TestALearnedRuleInACategoryWithoutATitleIsDropped(t *testing.T) {
 		t.Errorf("additions = %+v, want none", got)
 	}
 }
+
+func TestARunFlagsAChargeWhoseCardRecordSharesNoPayeeWordWithIt(t *testing.T) {
+	newRunner, _ := runners(t)
+	s, l, _ := ruleRun(t, acmeRule)
+	s.attention.Start = mustParse("2026-10-01")
+	s.card = &fakeCard{recs: []trips.Record{
+		{Account: "Card", Date: mustParse("2026-10-05"), Amount: 20, Name: "ACME MOBILE BILL", Code: "4814"},
+		{Account: "Card", Date: mustParse("2026-10-20"), Amount: 20, Name: "TOLL ROAD", Code: "4784"},
+		{Account: "Card", Date: mustParse("2026-09-05"), Amount: 20, Name: "TOLL ROAD", Code: "4784"},
+	}}
+	first(t, newRunner, s)
+	if slices.Contains(l.txs[3].State.Labels, attention.WeakCardMatch) {
+		t.Errorf("a reviewed charge before the attention start: %+v; want it left unjudged", l.txs[3].State)
+	}
+	if slices.Contains(l.txs[1].State.Labels, attention.WeakCardMatch) {
+		t.Errorf("a record sharing a payee word: %+v; want no %s", l.txs[1].State, attention.WeakCardMatch)
+	}
+	if !slices.Contains(l.txs[2].State.Labels, attention.WeakCardMatch) {
+		t.Errorf("a record sharing no payee word: %+v; want %s", l.txs[2].State, attention.WeakCardMatch)
+	}
+}
