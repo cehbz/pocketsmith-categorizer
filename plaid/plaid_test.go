@@ -88,7 +88,8 @@ func TestTransactionsStopsOnAnEmptyPage(t *testing.T) {
 	}
 }
 
-func TestRecordsKeepsThePostedTransactionsOfTheMappedAccounts(t *testing.T) {
+func TestRecordsKeepsThePostedAndPendingTransactionsOfTheMappedAccounts(t *testing.T) {
+	pending(t)
 	txs := []Transaction{
 		{ID: "t1", AccountID: "acc-1", Date: "2026-01-05", Amount: 12.5, Name: "CAFE 123", Merchant: "Cafe", Code: "5812", Channel: "in store"},
 		{ID: "t2", AccountID: "acc-1", Date: "2026-01-06", Amount: -3, Name: "REFUND", Channel: "online"},
@@ -103,6 +104,7 @@ func TestRecordsKeepsThePostedTransactionsOfTheMappedAccounts(t *testing.T) {
 	want := []trips.Record{
 		{ID: "t1", Account: "Card", Date: mustDay("2026-01-05"), Amount: 12.5, Name: "CAFE 123", Merchant: "Cafe", Code: "5812", InStore: true},
 		{ID: "t2", Account: "Card", Date: mustDay("2026-01-06"), Amount: -3, Name: "REFUND"},
+		{ID: "t4", Account: "Card", Date: mustDay("2026-01-07"), Amount: 4, Name: "PENDING"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Records = %+v, want %+v", got, want)

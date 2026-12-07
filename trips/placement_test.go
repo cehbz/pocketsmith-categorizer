@@ -273,6 +273,45 @@ func TestAUserCategorizedChargeIsRemappedOncePerVersionAndACorrectionStands(t *t
 	wantState(t, pl.Place([]Transaction{corrected}), 1, ledger.State{Category: 104, Labels: []string{Label, "trip-abroad"}})
 }
 
+// replaced is the placer on a run after it first placed transaction id on trip, with origin
+// the transaction's state before the trips layer changed it.
+func replaced(trip Trip, id int64, origin ledger.State) Placer {
+	pl := placer(trip)
+	pl.Seen = seen(PlacedPrefix(id) + trip.Version())
+	pl.Origins = map[int64]ledger.State{id: origin}
+	return pl
+}
+
+func TestAPlacedChargesKindComesFromItsStateBeforeTheTripsLayerChangedIt(t *testing.T) {
+	pending(t)
+	// placed while its card record was pending, by the guessed category Travel, which the
+	// config doesn't map; its record now gives a lodging code
+	onTrip := ledger.State{Category: 104, NeedsReview: true, Labels: []string{Label, "trip-abroad"}}
+	p := replaced(abroad, 1, guessed(7)).Place([]Transaction{txn(1, "2026-10-10", -900, "HOTEL", "3512", onTrip)})
+	wantState(t, p, 1, ledger.State{Category: 102, NeedsReview: true, Labels: []string{Label, "trip-abroad"}})
+
+	// with no earlier state in the journal, its own trip subcategory gives the kind
+	pl := placer(abroad)
+	pl.Seen = seen(PlacedPrefix(1) + abroad.Version())
+	unchanged(t, pl.Place([]Transaction{txn(1, "2026-10-10", -900, "HOTEL", "3512", onTrip)}), 1)
+}
+
+func TestAPlacedUserCategorizationKeepsItsCategorysKindWhateverTheCode(t *testing.T) {
+	pending(t)
+	// the user categorized a hotel's restaurant as Eating Out before the trip was listed
+	onTrip := ledger.State{Category: 102, Labels: []string{Label, "trip-abroad"}}
+	p := replaced(abroad, 1, ledger.State{Category: 5}).Place([]Transaction{txn(1, "2026-10-10", -30, "HOTEL", "7011", onTrip)})
+	wantState(t, p, 1, ledger.State{Category: 103, Labels: []string{Label, "trip-abroad"}})
+}
+
+func TestAReceiptsCategoryOnATripOutranksTheCode(t *testing.T) {
+	pending(t)
+	// a delivery's receipt decided Eating In; the merchant's code is ground transport's
+	home := ledger.State{Category: 5, NeedsReview: true, Labels: []string{"grab-auto"}}
+	p := placer(abroad).Place([]Transaction{online(1, "2026-10-10", -9, "GRAB", "4121", home)})
+	wantState(t, p, 1, ledger.State{Category: 103, NeedsReview: true, Labels: []string{Label, "trip-abroad"}})
+}
+
 var later = Trip{Name: "trip-later", From: date("2026-11-15"), To: date("2026-11-25")}
 
 func TestAChargeOnATripTheUserLabelledWithAnotherTripStays(t *testing.T) {

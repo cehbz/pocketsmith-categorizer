@@ -153,6 +153,7 @@ func TestAChargeAtTheRateOfTheDayBeforeOrAfterIsPaid(t *testing.T) {
 }
 
 func TestAChargeOutsideTheToleranceOrTheLagIsntPaid(t *testing.T) {
+	pending(t)
 	for _, c := range []struct {
 		name   string
 		charge ledger.Transaction
@@ -162,12 +163,24 @@ func TestAChargeOutsideTheToleranceOrTheLagIsntPaid(t *testing.T) {
 		{"over 1%", charge(1, "2026-03-04", 10.14), false},
 		{"a day later", charge(1, "2026-03-05", 10.03), true},
 		{"two days later", charge(1, "2026-03-06", 10.03), false},
-		{"the day before", charge(1, "2026-03-03", 10.03), false},
+		{"the day before", charge(1, "2026-03-03", 10.03), true},
+		{"two days before", charge(1, "2026-03-02", 10.03), false},
 	} {
 		m := match(t, lazada, Evidence{Receipts: []Receipt{order("2026-03-04", "900000000000001", 350)}}, c.charge)
 		if got := len(m.Paid) == 1; got != c.paid {
 			t.Errorf("%s: paid %t; want %t", c.name, got, c.paid)
 		}
+	}
+}
+
+func TestAReceiptPaysTheChargeTheDayBeforeItButPrefersOneOnItsDay(t *testing.T) {
+	pending(t)
+	ev := Evidence{Receipts: []Receipt{order("2026-03-04", "900000000000001", 350)}}
+	if m := match(t, lazada, ev, charge(1, "2026-03-03", 10.03)); !reflect.DeepEqual(paid(m), map[int64]string{1: "900000000000001"}) {
+		t.Errorf("only a charge the day before: paid %v; want it paid", paid(m))
+	}
+	if m := match(t, lazada, ev, charge(1, "2026-03-03", 10.03), charge(2, "2026-03-04", 10.03)); !reflect.DeepEqual(paid(m), map[int64]string{2: "900000000000001"}) {
+		t.Errorf("a charge the day before and one on the day: paid %v; want the one on the day", paid(m))
 	}
 }
 

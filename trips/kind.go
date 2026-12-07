@@ -91,9 +91,10 @@ type Kinds struct {
 	Home  map[ledger.CategoryID]Kind // home categories with a kind, such as Eating Out's Food
 }
 
-// Of is the kind of a transaction in category with merchant code: its Big subcategory's,
-// else its code's, else its home category's, else Discretionary.
-func (k Kinds) Of(category ledger.CategoryID, code string) Kind {
+// Of is the kind of a transaction whose home state is home, with merchant code: its Big
+// subcategory's, else its code's, else its home category's, else Discretionary.
+func (k Kinds) Of(home ledger.State, code string) Kind {
+	category := home.Category
 	if kind, ok := k.BigKind(category); ok {
 		return kind
 	}

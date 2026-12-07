@@ -140,5 +140,5 @@ func homeBetween(days []time.Time, a, b time.Time) bool {
 // IsCash reports whether t is a withdrawal or an ATM fee rebate: money of kind Cash on the
 // cash account.
 func (s Settings) IsCash(t Transaction) bool {
-	return s.CashAccount != "" && t.Account.Name == s.CashAccount && s.Kinds.Of(t.Home.Category, t.Details.Code) == Cash
+	return s.CashAccount != "" && t.Account.Name == s.CashAccount && s.Kinds.Of(t.Home, t.Details.Code) == Cash
 }

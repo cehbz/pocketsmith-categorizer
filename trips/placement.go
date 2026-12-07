@@ -140,7 +140,7 @@ func (w *placing) charge(t Transaction, trip Trip, homeActive bool) {
 	if trip.VisaRun {
 		labels = append(labels, VisaRun)
 	}
-	w.put(t, w.Settings.Kinds.Big[w.Settings.Kinds.Of(t.Home.Category, t.Details.Code)], labels, sourcePrefix+trip.Name, tripReason(trip.Name))
+	w.put(t, w.Settings.Kinds.Big[w.Settings.Kinds.Of(t.Home, t.Details.Code)], labels, sourcePrefix+trip.Name, tripReason(trip.Name))
 	w.Keys[t.ID] = key
 	if flagged {
 		w.flag(t, Placed)
@@ -168,7 +168,7 @@ func (w *placing) booking(t Transaction) {
 	if !first && !t.State.HasLabel(Label) {
 		return
 	}
-	w.put(t, w.Settings.Kinds.Big[w.Settings.Kinds.Of(t.Home.Category, t.Details.Code)], []string{Label, Booking}, sourcePrefix+Booking, tripReason(Booking))
+	w.put(t, w.Settings.Kinds.Big[w.Settings.Kinds.Of(t.Home, t.Details.Code)], []string{Label, Booking}, sourcePrefix+Booking, tripReason(Booking))
 	w.Keys[t.ID] = key
 	if first && !t.Date.Before(w.Settings.Start) {
 		w.flag(t, Placed)

@@ -38,20 +38,47 @@ func TestBookingCodesAreLongDistanceTravelAndLodging(t *testing.T) {
 	}
 }
 
+// guessed is the ledger's own category for a transaction needing review that no layer has
+// decided.
+func guessed(c ledger.CategoryID) ledger.State { return ledger.State{Category: c, NeedsReview: true} }
+
 func TestABigSubcategoryGivesItsKindAheadOfTheCode(t *testing.T) {
-	if got := kinds.Of(101, "4722"); got != Transport {
-		t.Errorf("Of(Big Transport, 4722) = %v, want Transport", got)
+	for _, s := range []ledger.State{guessed(101), {Category: 101}} {
+		if got := kinds.Of(s, "4722"); got != Transport {
+			t.Errorf("Of(%+v, 4722) = %v, want Transport", s, got)
+		}
 	}
 }
 
 func TestWithoutACodeTheHomeCategoryGivesTheKind(t *testing.T) {
 	for _, c := range []struct {
-		category ledger.CategoryID
-		code     string
-		want     Kind
-	}{{5, "", Food}, {6, "", Transport}, {8, "", Cash}, {9, "", Discretionary}, {5, "7011", Lodging}} {
-		if got := kinds.Of(c.category, c.code); got != c.want {
-			t.Errorf("Of(%d, %q) = %v, want %v", c.category, c.code, got, c.want)
+		home ledger.State
+		code string
+		want Kind
+	}{{guessed(5), "", Food}, {guessed(6), "", Transport}, {guessed(8), "", Cash}, {guessed(9), "", Discretionary}, {ledger.State{Category: 5}, "", Food}} {
+		if got := kinds.Of(c.home, c.code); got != c.want {
+			t.Errorf("Of(%+v, %q) = %v, want %v", c.home, c.code, got, c.want)
+		}
+	}
+}
+
+func TestADecidedCategoryOutranksTheCodeAndTheCodeOutranksAGuessedOne(t *testing.T) {
+	pending(t)
+	for _, c := range []struct {
+		name string
+		home ledger.State
+		code string
+		want Kind
+	}{
+		{"the user's category", ledger.State{Category: 5}, "7011", Food},
+		{"a receipt's category", ledger.State{Category: 5, NeedsReview: true, Labels: []string{"grab-auto"}}, "4121", Food},
+		{"a rule's category", ledger.State{Category: 8, Labels: []string{"auto-rule"}}, "5311", Cash},
+		{"a decided category the config doesn't map", ledger.State{Category: 9}, "7011", Lodging},
+		{"a guessed category", guessed(5), "7011", Lodging},
+		{"a guessed category with a code outside every range", guessed(5), "7996", Discretionary},
+	} {
+		if got := kinds.Of(c.home, c.code); got != c.want {
+			t.Errorf("%s: Of(%+v, %q) = %v, want %v", c.name, c.home, c.code, got, c.want)
 		}
 	}
 }
