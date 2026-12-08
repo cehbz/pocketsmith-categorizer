@@ -1,6 +1,5 @@
 # TODO
 
-- Move the Go repos still declaring `github.com/charles-haynes/...` module paths to `github.com/cehbz/...`. Mechanical (path rewrite, build, test, one commit each): html2bbcode, check_space (`/v2`), strsim, ratelimiter. Each needs a decision first: docconv (fork, 24 references; fix or archive), whatdb (imports archived whatapi; unarchive whatapi or leave the redirect), gazelle (doesn't build: `replace` to sibling `../discogs` and `../whatapi`, and the old discogs library is gone; archive or recover).
 - Evidence layer: read Wise transfer recipients from Gmail, as the run reads Grab receipts. A Wise debit on Checking is sometimes a top-up of a THB balance that later funds several transfers, so it has no single recipient.
 - Extract the Google OAuth and API client the categorizer shares with pkm watcher into a common module, and give each app its own OAuth client registration; the categorizer reuses pkm watcher's for now. The OAuth code is in `gcal` and the token file is `calendar-token.json`, though both now serve Gmail too.
 - If Frankfurter keeps failing, replace it with Yahoo's `THB=X` chart (the user's pick): its daily closes fit the card charges as well as ECB's (`research.md`). Its bars are stamped at London midnight, so a bar's date is taken in Europe/London.
