@@ -4,9 +4,10 @@ import "strings"
 
 // Notice is the subject of an email about r, and whether r is due one: whether a section new
 // this run isn't empty. Trip hints and unreadable receipts recur every run, so only those no
-// earlier run counted (NewHints, NewUnreadable) make one. Standing lists (the undecided,
-// receipts matching no charge, income), what the run did for the user (changes,
-// corrections) and corrections of the trips layer's categories make no notice.
+// earlier run counted (NewHints, NewUnreadable) make one. Every transaction put in review with
+// a reason counts, the run's own placements included. Standing lists (the undecided, receipts
+// matching no charge, income), changes and corrections with nothing to review, and corrections
+// of the trips layer's categories make no notice.
 func Notice(r Run) (subject string, due bool) {
 	var parts []string
 	count := func(n int, one, many string) {
@@ -23,7 +24,7 @@ func Notice(r Run) (subject string, due bool) {
 	count(r.NewHints, "trip hint", "trip hints")
 	count(len(r.TripVersions), "trip renamed or redated", "trips renamed or redated")
 	count(r.NewUnreadable, "unreadable receipt", "unreadable receipts")
-	count(r.FlagsApplied, "transaction to review", "transactions to review")
+	count(len(r.Reasons), "transaction to review", "transactions to review")
 	if len(parts) == 0 {
 		return "", false
 	}

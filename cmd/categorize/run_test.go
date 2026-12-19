@@ -656,7 +656,6 @@ func TestATripHintMakesANoticeOnceAndStaysInTheReport(t *testing.T) {
 }
 
 func TestAChargePlacedOnAListedTripMakesANoticeSayingItsToReview(t *testing.T) {
-	pending(t)
 	newRunner, _ := runners(t)
 	s, l := tripRun(t)
 	b := &fakeInbox{}

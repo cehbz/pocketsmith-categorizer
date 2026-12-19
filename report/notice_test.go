@@ -62,7 +62,6 @@ func TestOnlyAppliedFlagsCountAsToReview(t *testing.T) {
 }
 
 func TestEveryTransactionARunPutInReviewCountsItsOwnPlacementsIncludedAndOneAloneIsDueANotice(t *testing.T) {
-	pending(t)
 	r := Run{
 		Changes: []categorize.Change{{Charge: 1, Source: "trips: trip-abroad"}, {Charge: 2, Source: "revert trips"}, {Charge: 3, Source: "trips: trip-abroad"}}, Applied: 3,
 		Flags: []categorize.Change{{Charge: 4}}, FlagsApplied: 1,
