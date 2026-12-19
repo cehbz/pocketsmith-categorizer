@@ -166,7 +166,6 @@ func TestARecordSaysWhenTheIssuerAuthorizedItOnTheIssuersClock(t *testing.T) {
 }
 
 func TestARecordsMerchantIsAnOnlineMarketplaceWhenTheIssuerIsSure(t *testing.T) {
-	pending(t)
 	const marketplace = "GENERAL_MERCHANDISE_ONLINE_MARKETPLACES"
 	got := records(t,
 		Transaction{ID: "high", Category: Category{marketplace, "HIGH"}}, Transaction{ID: "very high", Category: Category{marketplace, "VERY_HIGH"}},

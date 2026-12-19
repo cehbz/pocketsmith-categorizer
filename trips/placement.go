@@ -148,10 +148,11 @@ func (w *placing) charge(t Transaction, trip Trip, homeActive bool) {
 	}
 }
 
-// staysHome reports whether t's payee stays home, or its home category does: the category the
-// home layers decided, or, for a charge the trips layer placed, its origin's.
+// staysHome reports whether t is an online retailer's or a digital service's, its payee stays
+// home, or its home category does: the category the home layers decided, or, for a charge the
+// trips layer placed, its origin's.
 func (w *placing) staysHome(t Transaction) bool {
-	if slices.Contains(w.Settings.HomePayees, t.Payee) {
+	if t.onlineRetailer(w.Settings.Online) || t.digitalService() || slices.Contains(w.Settings.HomePayees, t.Payee) {
 		return true
 	}
 	return slices.Contains(w.Settings.StayHome, w.home(t).Category)

@@ -260,7 +260,6 @@ func TestASubscriptionAndAStayHomeBillOnATravelDayStayHomeWithoutDoubt(t *testin
 }
 
 func TestAnOnlineRetailersChargeStaysHomeOnATripUnlessTheUserLabelledIt(t *testing.T) {
-	pending(t)
 	marketplace := txn(1, "2026-10-10", -35, "SHOPMALL", "5262", ate) // marked paid in person
 	sure := online(2, "2026-10-11", -12, "CRAFTSHOP", "5999", ate)
 	sure.Details.Online = true
@@ -282,7 +281,6 @@ func TestAnOnlineRetailersChargeStaysHomeOnATripUnlessTheUserLabelledIt(t *testi
 }
 
 func TestADigitalServicesChargeStaysHomeOnATrip(t *testing.T) {
-	pending(t)
 	p := placer(abroad).Place([]Transaction{
 		txn(1, "2026-10-10", -199, "SOFTWARE CO YEARLY", "5817", ate), online(2, "2026-10-10", -5, "CHAT APP", "4814", ate),
 		online(3, "2026-10-10", -20, "TRAIN TICKETS", "", ate),
@@ -296,7 +294,6 @@ func TestADigitalServicesChargeStaysHomeOnATrip(t *testing.T) {
 }
 
 func TestAnOnlineRetailersChargeIsNeverAtAPlace(t *testing.T) {
-	pending(t)
 	s := locals
 	s.Online = []string{"BIGSHOP"}
 	txs := []Transaction{inStore(1, "2026-03-10", -10, "SHOPMALL", "5262"), inStore(2, "2026-03-10", -11, "BIGSHOP", "5942"), inStore(3, "2026-03-10", -12, "BOOKS FARCITY", "5942")}
@@ -312,7 +309,6 @@ func TestAnOnlineRetailersChargeIsNeverAtAPlace(t *testing.T) {
 }
 
 func TestASubscriptionStaysRecurringWhenTheIssuerRenamesItsMerchant(t *testing.T) {
-	pending(t)
 	p := NewPlaces([]Transaction{
 		paidVia(1, "2026-08-03", -11, "PHOTOS PRO MONTHLY", "Photos Pro Monthly", "7399"),
 		paidVia(2, "2026-09-03", -11, "PHOTOS PRO MONTHLY", "Photos Pro Monthly", "7399"),

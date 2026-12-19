@@ -471,7 +471,6 @@ func TestTripSettingsNamesAnUnknownStayHomeTitleAndNeedsNone(t *testing.T) {
 }
 
 func TestTripSettingsReadHomesTimeZoneTheOnlineRetailersAndTheStayHomePayees(t *testing.T) {
-	pending(t)
 	load := func(trips string) Config {
 		t.Helper()
 		c, err := Load(write(t, "config.toml", full+trips, 0o600))

@@ -91,7 +91,7 @@ func Match(txs []ledger.Transaction, recs []Record) map[int64]Details {
 		if best >= 0 {
 			used[best] = true
 			r := recs[best]
-			out[t.ID] = Details{Merchant: r.Merchant, Code: r.Code, InStore: r.InStore, Weak: bestWords == 0}
+			out[t.ID] = Details{Merchant: r.Merchant, Code: r.Code, InStore: r.InStore, Online: r.Online, Weak: bestWords == 0}
 		}
 	}
 	return out

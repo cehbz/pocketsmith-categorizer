@@ -42,6 +42,18 @@ func (t Transaction) Merchant() string {
 	return t.Payee
 }
 
+// marketplaceCode is the merchant category code of online marketplaces.
+const marketplaceCode = "5262"
+
+// onlineRetailer reports whether t's merchant sells goods only online: its code or its issuer
+// says it is a marketplace, or its merchant or payee begins with one of names.
+func (t Transaction) onlineRetailer(names []string) bool {
+	return t.Details.Online || t.Details.Code == marketplaceCode || begins(t.Merchant(), names) || begins(payeeText(t.Payee), names)
+}
+
+// digitalService reports whether t's merchant code is a digital one.
+func (t Transaction) digitalService() bool { return t.Details.Code != "" && digital(t.Details.Code) }
+
 // withoutNumbers is payee less its tokens with three or more digits, which keeps a terminal id
 // or ticket number (`xx20000Q9C7777 ALPHA PLAZA`) out of it and names like 7-ELEVEN and 12GO
 // in it.

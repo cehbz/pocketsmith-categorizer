@@ -373,6 +373,7 @@ func (c Config) TripSettings(cats []ledger.Category, start time.Time) (trips.Set
 	tr, pl := c.Trips, c.Plaid
 	need(len(tr.Places) > 0, "trips.places")
 	need(tr.HomeSince != "", "trips.home_since")
+	need(tr.HomeTimeZone != "", "trips.home_time_zone")
 	need(len(tr.HomeAirports) > 0, "trips.home_airports")
 	need(tr.Big.Transport != "", "trips.big.transport")
 	need(tr.Big.Lodging != "", "trips.big.lodging")
@@ -390,6 +391,10 @@ func (c Config) TripSettings(cats []ledger.Category, start time.Time) (trips.Set
 	since, err := day.Parse(tr.HomeSince)
 	if err != nil {
 		return trips.Settings{}, fmt.Errorf("config: trips.home_since: %w", err)
+	}
+	zone, err := time.LoadLocation(tr.HomeTimeZone)
+	if err != nil {
+		return trips.Settings{}, fmt.Errorf("config: trips.home_time_zone: %w", err)
 	}
 	ids := map[string]ledger.CategoryID{}
 	for _, cat := range cats {
@@ -442,7 +447,8 @@ func (c Config) TripSettings(cats []ledger.Category, start time.Time) (trips.Set
 			*f.dst = rs
 		}
 	}
-	return trips.Settings{Kinds: kinds, Home: trips.Home{Places: tr.Places, Airports: tr.HomeAirports, Since: since}, Everywhere: tr.Everywhere, StayHome: stayHome, Start: start, CashAccount: c.Income.Account}, nil
+	return trips.Settings{Kinds: kinds, Home: trips.Home{Places: tr.Places, Airports: tr.HomeAirports, Since: since, Zone: zone}, Everywhere: tr.Everywhere,
+		StayHome: stayHome, HomePayees: tr.HomePayees, Online: tr.Online, Start: start, CashAccount: c.Income.Account}, nil
 }
 
 // TripsPath is the trip list the user edits, under home.

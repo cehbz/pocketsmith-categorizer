@@ -51,12 +51,13 @@ type Places struct {
 }
 
 // NewPlaces finds the places of the charges in txs: an in-store card charge whose merchant
-// code isn't digital is made at a place, and so is a withdrawal. Grab, recurring charges and
-// bookings are never at a place: a booking's code says what was bought, not where.
+// code isn't digital is made at a place, and so is a withdrawal. Grab, online retailers,
+// recurring charges and bookings are never at a place: a booking's code says what was bought,
+// not where.
 func NewPlaces(txs []Transaction, s Settings) *Places {
 	p := &Places{home: s.Home, at: map[int64]Place{}, charges: map[Place][]Transaction{}, first: map[Place]time.Time{}, recurring: recurringCharges(txs)}
 	for _, t := range txs {
-		if !t.Charge() || p.recurring[t.ID] || everywhere(t, s.Everywhere) || s.Kinds.Codes.IsBooking(t.Details.Code) {
+		if !t.Charge() || p.recurring[t.ID] || everywhere(t, s.Everywhere) || t.onlineRetailer(s.Online) || s.Kinds.Codes.IsBooking(t.Details.Code) {
 			continue
 		}
 		if s.IsCash(t) || t.Details.InStore && !digital(t.Details.Code) {
@@ -160,14 +161,8 @@ func digital(code string) bool {
 // days after it, so a foreign-currency subscription billed in dollars chains while a merchant
 // charged daily doesn't.
 func recurringCharges(txs []Transaction) map[int64]bool {
-	byMerchant := map[string][]Transaction{}
-	for _, t := range txs {
-		if t.Charge() {
-			byMerchant[t.Merchant()] = append(byMerchant[t.Merchant()], t)
-		}
-	}
 	out := map[int64]bool{}
-	for _, cs := range byMerchant {
+	for _, cs := range byMerchant(txs) {
 		slices.SortFunc(cs, byDate)
 		next := make([]int, len(cs)) // the next charge near in amount, if it is 25 to 35 days later; -1 if none
 		for i := range cs {
@@ -203,14 +198,45 @@ func recurringCharges(txs []Transaction) map[int64]bool {
 	return out
 }
 
+// byMerchant groups the charges in txs by merchant: those sharing a payee or a merchant, so a
+// merchant the issuer renames stays one.
+func byMerchant(txs []Transaction) map[string][]Transaction {
+	same := map[string]string{} // each name's next, up to the one that stands for its merchant
+	find := func(name string) string {
+		for same[name] != "" {
+			name = same[name]
+		}
+		return name
+	}
+	payee := func(t Transaction) string { return "payee " + payeeText(t.Payee) }
+	for _, t := range txs {
+		if !t.Charge() {
+			continue
+		}
+		if a, b := find(payee(t)), find("merchant "+t.Merchant()); a != b {
+			same[a] = b
+		}
+	}
+	out := map[string][]Transaction{}
+	for _, t := range txs {
+		if t.Charge() {
+			m := find(payee(t))
+			out[m] = append(out[m], t)
+		}
+	}
+	return out
+}
+
 // named reports whether t's merchant or payee names a home place.
 func named(t Transaction, h Home) bool { return h.Names(t.Merchant()) || h.Names(t.Payee) }
 
 // everywhere reports whether t's merchant begins with one of prefixes as whole words.
-func everywhere(t Transaction, prefixes []string) bool {
-	merchant := t.Merchant()
+func everywhere(t Transaction, prefixes []string) bool { return begins(t.Merchant(), prefixes) }
+
+// begins reports whether name, upper-cased, begins with one of prefixes as whole words.
+func begins(name string, prefixes []string) bool {
 	return slices.ContainsFunc(prefixes, func(p string) bool {
-		rest, ok := strings.CutPrefix(merchant, strings.ToUpper(p))
+		rest, ok := strings.CutPrefix(name, strings.ToUpper(p))
 		return ok && (rest == "" || !unicode.IsLetter(rune(rest[0])) && !unicode.IsDigit(rune(rest[0])))
 	})
 }

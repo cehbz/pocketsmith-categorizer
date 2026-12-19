@@ -58,6 +58,11 @@ type Category struct {
 	Confidence string `json:"confidence_level"`
 }
 
+// marketplace reports whether Plaid is sure c is an online marketplace.
+func (c Category) marketplace() bool {
+	return c.Detailed == "GENERAL_MERCHANDISE_ONLINE_MARKETPLACES" && (c.Confidence == "HIGH" || c.Confidence == "VERY_HIGH")
+}
+
 // Accounts lists the item's accounts.
 func (c *Client) Accounts(ctx context.Context) ([]Account, error) {
 	var out struct {
@@ -163,7 +168,7 @@ func (c Card) Records(ctx context.Context, from, to time.Time) ([]trips.Record, 
 			return nil, fmt.Errorf("plaid transaction %s: %w", t.ID, err)
 		}
 		out = append(out, trips.Record{ID: t.ID, Account: name, Date: d, Amount: t.Amount, Name: t.Name,
-			Merchant: t.Merchant, Code: t.Code, InStore: t.Channel == "in store"})
+			Merchant: t.Merchant, Code: t.Code, InStore: t.Channel == "in store", Online: t.Category.marketplace()})
 	}
 	return out, nil
 }
