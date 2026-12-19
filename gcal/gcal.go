@@ -106,33 +106,34 @@ func (c *Client) get(ctx context.Context, q url.Values, out any) error {
 	return nil
 }
 
-// local is e on its local dates.
+// local is e on its local dates, with its moments when it is timed.
 func (e event) local() (trips.Event, error) {
-	start, err := e.Start.local()
+	start, from, err := e.Start.local()
 	if err != nil {
 		return trips.Event{}, err
 	}
-	end, err := e.End.local()
+	end, to, err := e.End.local()
 	if err != nil {
 		return trips.Event{}, err
 	}
-	return trips.Event{Title: e.Summary, Location: e.Location, Start: start, End: end, AllDay: e.Start.Date != ""}, nil
+	return trips.Event{Title: e.Summary, Location: e.Location, Start: start, End: end, AllDay: e.Start.Date != "", Span: trips.Span{From: from, To: to}}, nil
 }
 
-// local is w's date in the zone the event keeps it in, else in the zone of its offset.
-func (w when) local() (time.Time, error) {
+// local is w's date in the zone the event keeps it in, else in the zone of its offset, and its
+// moment, zero for an all-day event's.
+func (w when) local() (date, at time.Time, err error) {
 	if w.Date != "" {
-		return day.Parse(w.Date)
+		date, err = day.Parse(w.Date)
+		return date, time.Time{}, err
 	}
-	t, err := time.Parse(time.RFC3339, w.DateTime)
-	if err != nil {
-		return time.Time{}, fmt.Errorf("calendar event time %q: %w", w.DateTime, err)
+	if at, err = time.Parse(time.RFC3339, w.DateTime); err != nil {
+		return time.Time{}, time.Time{}, fmt.Errorf("calendar event time %q: %w", w.DateTime, err)
 	}
-	loc := t.Location()
+	loc := at.Location()
 	if w.TimeZone != "" {
 		if loc, err = time.LoadLocation(w.TimeZone); err != nil {
-			return time.Time{}, fmt.Errorf("calendar event time zone: %w", err)
+			return time.Time{}, time.Time{}, fmt.Errorf("calendar event time zone: %w", err)
 		}
 	}
-	return day.Of(t, loc), nil
+	return day.Of(at, loc), at, nil
 }

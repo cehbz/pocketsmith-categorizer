@@ -29,6 +29,14 @@ type Record struct {
 	Made       time.Time // the moment the issuer authorized it; zero when it gives none
 }
 
+// on is the date the issuer authorized r, else the date it gives.
+func (r Record) on() time.Time {
+	if r.Authorized.IsZero() {
+		return r.Date
+	}
+	return r.Authorized
+}
+
 // Card is the card issuer's records.
 type Card interface {
 	Records(ctx context.Context, from, to time.Time) ([]Record, error)
@@ -47,12 +55,12 @@ type Details struct {
 }
 
 const (
-	matchBefore = 2 // days a record may be dated before its ledger transaction
-	matchAfter  = 5 // days a record may be dated after it
+	matchBefore = 2 // days a record may be authorized before its ledger transaction
+	matchAfter  = 5 // days a record may be authorized after it
 )
 
 // Match gives each ledger transaction on the records' accounts the details of the record it
-// became: the same cents with the opposite sign, dated 2 days before to 5 days after it, the
+// became: the same cents with the opposite sign, authorized 2 days before to 5 days after it, the
 // most shared payee words, then the nearest date. Each record matches at most once. A match
 // sharing no payee word is weak.
 func Match(txs []ledger.Transaction, recs []Record) map[int64]Details {
@@ -61,7 +69,7 @@ func Match(txs []ledger.Transaction, recs []Record) map[int64]Details {
 		cents   int64
 	}
 	recs = slices.Clone(recs)
-	slices.SortStableFunc(recs, func(a, b Record) int { return a.Date.Compare(b.Date) })
+	slices.SortStableFunc(recs, func(a, b Record) int { return a.on().Compare(b.on()) })
 	candidates := map[key][]int{}
 	for i, r := range recs {
 		k := key{r.Account, cents(r.Amount)}
@@ -79,7 +87,7 @@ func Match(txs []ledger.Transaction, recs []Record) map[int64]Details {
 	for _, t := range ordered {
 		best, bestWords, bestGap := -1, 0, 0
 		for _, i := range candidates[key{t.Account.Name, -cents(t.Amount)}] {
-			gap := day.Between(t.Date, recs[i].Date)
+			gap := day.Between(t.Date, recs[i].on())
 			if used[i] || gap < -matchBefore || gap > matchAfter {
 				continue
 			}
@@ -91,7 +99,8 @@ func Match(txs []ledger.Transaction, recs []Record) map[int64]Details {
 		if best >= 0 {
 			used[best] = true
 			r := recs[best]
-			out[t.ID] = Details{Merchant: r.Merchant, Code: r.Code, InStore: r.InStore, Online: r.Online, Weak: bestWords == 0}
+			out[t.ID] = Details{Merchant: r.Merchant, Code: r.Code, InStore: r.InStore, Online: r.Online, Weak: bestWords == 0,
+				Authorized: r.Authorized, Made: r.Made}
 		}
 	}
 	return out

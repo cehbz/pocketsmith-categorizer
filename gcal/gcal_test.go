@@ -135,7 +135,6 @@ func TestACalendarIDIsEscapedInThePath(t *testing.T) {
 }
 
 func TestATimedEventKeepsItsMomentsAndAnAllDayEventHasNone(t *testing.T) {
-	pending(t)
 	srv, _ := calendar(t, []map[string]any{
 		{"summary": "HMT-FAR ZZ101", "start": map[string]string{"dateTime": "2026-03-10T23:30:00Z", "timeZone": "Africa/Nairobi"},
 			"end": map[string]string{"dateTime": "2026-03-11T06:00:00+03:00", "timeZone": "Africa/Nairobi"}},

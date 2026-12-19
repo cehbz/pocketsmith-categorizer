@@ -12,7 +12,7 @@ type Home struct {
 	Places   []string       // as payees, merchant names and event locations name them
 	Airports []string       // IATA codes
 	Since    time.Time      // the home start
-	Zone     *time.Location // its time zone; UTC when nil
+	Zone     *time.Location // its time zone
 }
 
 // Names reports whether text names a home place, in any case.

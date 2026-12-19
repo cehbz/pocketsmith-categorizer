@@ -55,14 +55,12 @@ func wantMade(t *testing.T, what string, c Transaction, want Span) {
 }
 
 func TestAChargeWasMadeWhenItsReceiptSaysElseWhenItsCardRecordSays(t *testing.T) {
-	pending(t)
 	cafe := txn(1, "2026-10-10", -8, "CAFE", "5812", ledger.State{})
 	wantMade(t, "card record", authorized(cafe, "2026-10-10", "2026-10-11 09:30"), moment("2026-10-11 09:30"))
 	wantMade(t, "receipt and card record", receipted(authorized(cafe, "2026-10-10", "2026-10-11 09:30"), "2026-10-11 08:15"), moment("2026-10-11 08:15"))
 }
 
 func TestAChargeWithNoTimeWasMadeOnItsLedgerDateByTheIssuersClock(t *testing.T) {
-	pending(t)
 	cafe := txn(1, "2026-10-10", -8, "CAFE", "5812", ledger.State{})
 	wantMade(t, "no card record", cafe, between("2026-10-10 13:00", "2026-10-11 13:00"))
 	wantMade(t, "a card record without a time", authorized(cafe, "2026-10-10", ""), between("2026-10-10 13:00", "2026-10-10 23:00"))
@@ -71,7 +69,6 @@ func TestAChargeWithNoTimeWasMadeOnItsLedgerDateByTheIssuersClock(t *testing.T) 
 }
 
 func TestACardRecordsTimeThatCantBeTheChargesIsntUsed(t *testing.T) {
-	pending(t)
 	day := between("2026-10-10 13:00", "2026-10-11 13:00")
 	cafe := txn(1, "2026-10-10", -8, "CAFE", "5812", ledger.State{})
 	wantMade(t, "authorized on another date", authorized(cafe, "2026-10-12", "2026-10-13 09:30"), day)
@@ -103,7 +100,6 @@ func wantAway(t *testing.T, what string, calendar []Event, want Span) {
 }
 
 func TestATripLeavesAndReturnsWithItsFlights(t *testing.T) {
-	pending(t)
 	onward := flight("FAR-BIG ZZ200", "2026-10-05 17:00", "2026-10-05 19:00")
 	wantAway(t, "flights out and home", append(flights(), onward), between("2026-10-05 09:00", "2026-10-30 20:00"))
 	wantAway(t, "each flight twice", append(flights(), flights()...), between("2026-10-05 09:00", "2026-10-30 20:00"))
@@ -112,7 +108,6 @@ func TestATripLeavesAndReturnsWithItsFlights(t *testing.T) {
 }
 
 func TestATripWithoutFlightsOnItsEndsIsAwayForItsWholeDays(t *testing.T) {
-	pending(t)
 	whole := between("2026-10-05 00:00", "2026-10-31 00:00")
 	wantAway(t, "no calendar", nil, whole)
 	wantAway(t, "flights on other days", []Event{flight("HMT-FAR ZZ103", "2026-10-06 09:00", "2026-10-06 15:00"), flight("FAR-HMT ZZ104", "2026-10-29 14:00", "2026-10-29 20:00")}, whole)
@@ -327,7 +322,6 @@ func TestASubscriptionStaysRecurringWhenTheIssuerRenamesItsMerchant(t *testing.T
 }
 
 func TestMatchGoesByTheDateTheIssuerAuthorizedACharge(t *testing.T) {
-	pending(t)
 	// two rides at one fare: each record posts on the other ride's later days
 	txs := []ledger.Transaction{ltx(1, "2026-03-10", -2, "RIDE", "Card"), ltx(2, "2026-03-12", -2, "RIDE", "Card")}
 	first, second := rec("first", "2026-03-13", 2, "RIDE", "First"), rec("second", "2026-03-12", 2, "RIDE", "Second")

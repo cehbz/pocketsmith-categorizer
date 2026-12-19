@@ -145,7 +145,6 @@ func records(t *testing.T, txs ...Transaction) map[string]trips.Record {
 }
 
 func TestARecordSaysWhenTheIssuerAuthorizedItOnTheIssuersClock(t *testing.T) {
-	pending(t)
 	got := records(t,
 		Transaction{ID: "timed", AuthorizedDate: "2026-01-10", Authorized: "2026-01-10T09:30:00Z"},
 		Transaction{ID: "summer", AuthorizedDate: "2026-07-10", Authorized: "2026-07-10T09:30:00Z"},

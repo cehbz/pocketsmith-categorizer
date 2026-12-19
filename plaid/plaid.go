@@ -52,6 +52,27 @@ type Transaction struct {
 	Category       Category `json:"personal_finance_category"`
 }
 
+// authorized is the date the issuer authorized t and the moment on its clock, each zero when
+// Plaid gives none; a time of midnight is no time.
+func (t Transaction) authorized() (on, at time.Time, err error) {
+	if t.AuthorizedDate != "" {
+		if on, err = day.Parse(t.AuthorizedDate); err != nil {
+			return time.Time{}, time.Time{}, err
+		}
+	}
+	if t.Authorized == "" {
+		return on, time.Time{}, nil
+	}
+	w, err := time.ParseInLocation("2006-01-02T15:04:05Z", t.Authorized, trips.IssuerClock) // the Z is a label, not its zone
+	if err != nil {
+		return time.Time{}, time.Time{}, err
+	}
+	if w.Hour() == 0 && w.Minute() == 0 && w.Second() == 0 {
+		return on, time.Time{}, nil
+	}
+	return on, w, nil
+}
+
 // Category is what Plaid takes a transaction to be, and how sure it is.
 type Category struct {
 	Detailed   string `json:"detailed"`
@@ -167,7 +188,11 @@ func (c Card) Records(ctx context.Context, from, to time.Time) ([]trips.Record, 
 		if err != nil {
 			return nil, fmt.Errorf("plaid transaction %s: %w", t.ID, err)
 		}
-		out = append(out, trips.Record{ID: t.ID, Account: name, Date: d, Amount: t.Amount, Name: t.Name,
+		authorized, made, err := t.authorized()
+		if err != nil {
+			return nil, fmt.Errorf("plaid transaction %s: %w", t.ID, err)
+		}
+		out = append(out, trips.Record{ID: t.ID, Account: name, Date: d, Authorized: authorized, Made: made, Amount: t.Amount, Name: t.Name,
 			Merchant: t.Merchant, Code: t.Code, InStore: t.Channel == "in store", Online: t.Category.marketplace()})
 	}
 	return out, nil
