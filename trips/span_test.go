@@ -131,7 +131,6 @@ func onAbroad(category ledger.CategoryID) ledger.State {
 }
 
 func TestAChargeMadeBeforeLeavingOrAfterReturningStaysHomeThoughDatedOnTheTrip(t *testing.T) {
-	pending(t)
 	p := flying(abroad).Place([]Transaction{
 		authorized(txn(1, "2026-10-30", -8, "NEW CAFE", "5812", ate), "2026-10-30", "2026-10-31 09:00"),
 		receipted(txn(2, "2026-10-30", -2, "GRAB", "4121", rode), "2026-10-30 20:40"),
@@ -148,7 +147,6 @@ func TestAChargeMadeBeforeLeavingOrAfterReturningStaysHomeThoughDatedOnTheTrip(t
 }
 
 func TestAChargeMadeAfterLeavingIsOnTheTripThoughDatedTheDayBefore(t *testing.T) {
-	pending(t)
 	p := flying(abroad).Place([]Transaction{authorized(txn(1, "2026-10-04", -5, "AIRPORT CAFE", "5812", ate), "2026-10-04", "2026-10-05 09:10")})
 	wantState(t, p, 1, onAbroad(103))
 	if want := PlacedPrefix(1) + abroad.Version(); p.Keys[1] != want || !slices.Equal(p.Reasons[1], []string{Placed}) {
@@ -157,7 +155,6 @@ func TestAChargeMadeAfterLeavingIsOnTheTripThoughDatedTheDayBefore(t *testing.T)
 }
 
 func TestATravelDayChargeIsSettledByItsPlaceAndIsInDoubtWithoutOne(t *testing.T) {
-	pending(t)
 	cafe := homeCafe()[:3] // settled at home before the trip
 	p := flying(abroad).Place(append(cafe,
 		txn(1, "2026-10-30", -8, "NEW CAFE", "5812", ate),
@@ -179,7 +176,6 @@ func TestATravelDayChargeIsSettledByItsPlaceAndIsInDoubtWithoutOne(t *testing.T)
 }
 
 func TestAChargeDatedOffTheTripThatMayHaveBeenMadeOnItStaysHomeWithoutDoubt(t *testing.T) {
-	pending(t)
 	// the ledger's Oct 4 runs to 13:00 at home on Oct 5, four hours into the trip
 	p := flying(abroad).Place([]Transaction{
 		txn(1, "2026-10-04", -5, "NEW CAFE", "5812", ate), txn(2, "2026-10-04", -2, "GRAB", "4121", rode),
@@ -194,7 +190,6 @@ func TestAChargeDatedOffTheTripThatMayHaveBeenMadeOnItStaysHomeWithoutDoubt(t *t
 }
 
 func TestAHomeChargeThatMayHaveBeenMadeBeforeLeavingOrAfterReturningShowsNoOneHome(t *testing.T) {
-	pending(t)
 	grab := receipted(txn(2, "2026-10-12", -2, "GRAB", "4121", rode), "2026-10-12 19:00")
 	for what, atHome := range map[string]Transaction{
 		"after returning":       authorized(txn(1, "2026-10-30", -20, "GYM HOMETOWN", "7997", ate), "2026-10-30", "2026-10-31 11:00"),
@@ -215,7 +210,6 @@ func TestAHomeChargeThatMayHaveBeenMadeBeforeLeavingOrAfterReturningShowsNoOneHo
 }
 
 func TestABookingIsPlacedByItsLedgerDateWhateverItsTime(t *testing.T) {
-	pending(t)
 	p := flying(abroad).Place([]Transaction{
 		authorized(txn(1, "2026-10-30", -100, "HOTEL", "7011", ledger.State{Category: 7}), "2026-10-30", "2026-10-31 09:00"),
 		txn(2, "2026-10-30", -90, "INN", "7011", ledger.State{Category: 7}),
@@ -234,7 +228,6 @@ func TestABookingIsPlacedByItsLedgerDateWhateverItsTime(t *testing.T) {
 }
 
 func TestASubscriptionAndAStayHomeBillOnATravelDayStayHomeWithoutDoubt(t *testing.T) {
-	pending(t)
 	pl := flying(abroad)
 	pl.Settings.StayHome, pl.Settings.HomePayees = []ledger.CategoryID{30}, []string{"PLAN CO MONTHLY"}
 	p := pl.Place([]Transaction{

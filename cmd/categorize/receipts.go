@@ -33,10 +33,11 @@ func (l receiptLayer) Decide(t ledger.Transaction) (decide.Decision, bool) {
 
 // explained is what the merchants' evidence explains among a run's transactions.
 type explained struct {
-	layer    receiptLayer
-	reasons  map[int64][]string // why the charges and credits the evidence can't explain need the user
-	paid     map[int64]int64    // by refunding credit, the charge that paid the part it refunds
-	receipts report.Receipts    // the messages that couldn't be read and the receipts no charge paid
+	layer     receiptLayer
+	reasons   map[int64][]string  // why the charges and credits the evidence can't explain need the user
+	receipted map[int64]time.Time // by charge, the moment of the receipt it paid
+	paid      map[int64]int64     // by refunding credit, the charge that paid the part it refunds
+	receipts  report.Receipts     // the messages that couldn't be read and the receipts no charge paid
 }
 
 // explain matches each merchant's charges and credits among txs dated from start with the
@@ -46,7 +47,7 @@ type explained struct {
 // own when the user categorized it, else the part's kind's. A charge with no receipt and a
 // credit with no part to refund need the user; one the evidence explains later sheds that label.
 func explain(ctx context.Context, s *session, ev evidence.Evidence, unreadable []evidence.Read, txs []ledger.Transaction, start time.Time) (explained, error) {
-	ex := explained{layer: receiptLayer{decided: map[int64]decide.Decision{}}, reasons: map[int64][]string{}, paid: map[int64]int64{}}
+	ex := explained{layer: receiptLayer{decided: map[int64]decide.Decision{}}, reasons: map[int64][]string{}, receipted: map[int64]time.Time{}, paid: map[int64]int64{}}
 	for _, u := range unreadable {
 		ex.receipts.Unreadable = append(ex.receipts.Unreadable, report.Unreadable{ID: u.ID, Merchant: u.Merchant, Received: u.Received.In(s.loc), Why: u.Unreadable})
 	}
@@ -73,6 +74,7 @@ func explain(ctx context.Context, s *session, ev evidence.Evidence, unreadable [
 		paidBy := map[string]ledger.Transaction{} // by part
 		for _, p := range mt.Paid {
 			ref := p.Receipt.Ref()
+			ex.receipted[p.Charge.ID] = p.Receipt.At
 			ex.layer.decided[p.Charge.ID] = decide.Decision{Category: m.Categories[p.Receipt.Kind()], Label: m.Label, Clears: evidence.NoReceipt(m.Name), Source: m.Name + " " + ref,
 				Reason: categorize.Reason{Why: categorize.ByReceipt, Merchant: m.Name, Receipt: ref}}
 			for _, part := range p.Receipt.Parts {

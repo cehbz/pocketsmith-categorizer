@@ -24,6 +24,12 @@ const (
 // Span is the time from one moment through another.
 type Span struct{ From, To time.Time }
 
+// within reports whether all of s is in o.
+func (s Span) within(o Span) bool { return !s.From.Before(o.From) && !s.To.After(o.To) }
+
+// apart reports whether none of s is in o.
+func (s Span) apart(o Span) bool { return s.To.Before(o.From) || s.From.After(o.To) }
+
 // midnight is the start of date d in loc.
 func midnight(d time.Time, loc *time.Location) time.Time {
 	return time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, loc)

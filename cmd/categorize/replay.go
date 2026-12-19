@@ -79,6 +79,6 @@ const replayLead = 365
 // from from, inferring over all, read from replayLead days before it, so its warm-up ends
 // before the period starts.
 func replayTrips(ctx context.Context, s *session, all []ledger.Transaction, from time.Time, listed trips.List) ([]trips.Inferred, error) {
-	_, inferred, err := inferTrips(ctx, s, all, decide.Plan{}, from.AddDate(0, 0, -replayLead), listed)
-	return slices.DeleteFunc(inferred, func(t trips.Inferred) bool { return t.To.Before(from) }), err
+	tr, err := inferTrips(ctx, s, all, decide.Plan{}, from.AddDate(0, 0, -replayLead), listed)
+	return slices.DeleteFunc(tr.inferred, func(t trips.Inferred) bool { return t.To.Before(from) }), err
 }

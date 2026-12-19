@@ -62,25 +62,32 @@ type placing struct {
 	Placer
 	Placing
 	haunts Haunts                 // the places against the list
+	away   map[string]Span        // when each listed trip is away, by version
 	names  map[string]bool        // trips' names, deleted trips' included
 	final  map[int64]ledger.State // each transaction's state once placed
 }
 
-// Place places each charge in a trip's dates and each booking, then each refund. A
+// Place places each charge made on a trip and each booking, then each refund. A
 // transaction the trips layer placed that no longer places returns to its origin. A charge
 // the user gave another listed trip's label stays as it is, whatever its date.
 // Transactions dated before the placement start are history only: placing reads them but
 // leaves them as they are.
 func (p Placer) Place(txs []Transaction) Placing {
 	w := &placing{Placer: p, Placing: Placing{Reasons: map[int64][]string{}, Keys: map[int64]string{}},
-		haunts: NewPlaces(txs, p.Settings).Haunts(p.List), names: map[string]bool{}, final: map[int64]ledger.State{}}
+		haunts: NewPlaces(txs, p.Settings).Haunts(p.List), away: map[string]Span{}, names: map[string]bool{}, final: map[int64]ledger.State{}}
+	for _, t := range p.List {
+		w.away[t.Version()] = t.Away(p.Calendar, p.Settings.Home)
+	}
 	for _, t := range append(slices.Clone([]Trip(p.List)), p.Written...) {
 		w.names[t.Name] = true
 	}
 	homeActive := map[string]bool{}
 	for _, t := range txs {
 		w.final[t.ID] = t.Home
-		if trip, ok := p.List.At(t.Date); ok && w.haunts.Home(t) {
+		if !w.haunts.Home(t) {
+			continue
+		}
+		if trip, when := w.on(t); when == during {
 			homeActive[trip.Name] = true
 		}
 	}
@@ -92,12 +99,12 @@ func (p Placer) Place(txs []Transaction) Placing {
 			w.hold(t)
 			continue
 		}
-		trip, in := p.List.At(t.Date)
+		trip, when := w.on(t)
 		switch {
 		case w.claimed(t, trip.Name):
 			w.set(t, t.State, "", categorize.Reason{}) // left as it is, whatever another layer decided
-		case in:
-			w.charge(t, trip, homeActive[trip.Name])
+		case when != apart:
+			w.charge(t, trip, when == travelDay || homeActive[trip.Name])
 		case p.Settings.Kinds.Codes.IsBooking(t.Details.Code) && !named(t, p.Settings.Home):
 			w.booking(t)
 		default:
@@ -113,12 +120,41 @@ func (p Placer) Place(txs []Transaction) Placing {
 	return w.Placing
 }
 
-// charge places a charge in trip's dates. A home charge stays, as does a charge whose home
-// category stays home; an everywhere charge other than a booking is in doubt while someone
-// was home, since a booking's date says nothing about where anyone was; any other is a trip
-// charge, put in its kind's Big subcategory. A charge the trips layer doesn't own is
-// placed once per version, so the user's later correction stands.
-func (w *placing) charge(t Transaction, trip Trip, homeActive bool) {
+// timing is when a charge was made against a trip.
+type timing int
+
+const (
+	apart     timing = iota // on no trip
+	during                  // wholly on the trip
+	travelDay               // dated on the trip, with only part of its charge time on it
+)
+
+// on is the trip t was made on and its timing against it. A booking goes by its ledger date,
+// which says nothing about where anyone was.
+func (w *placing) on(t Transaction) (Trip, timing) {
+	dated, in := w.List.At(t.Date)
+	if w.Settings.Kinds.Codes.IsBooking(t.Details.Code) {
+		if in {
+			return dated, during
+		}
+		return Trip{}, apart
+	}
+	made := t.Made(w.Settings)
+	if i := slices.IndexFunc(w.List, func(trip Trip) bool { return made.within(w.away[trip.Version()]) }); i >= 0 {
+		return w.List[i], during
+	}
+	if in && !made.apart(w.away[dated.Version()]) {
+		return dated, travelDay
+	}
+	return Trip{}, apart
+}
+
+// charge places a charge made on trip. A home charge stays, as does a charge that stays home
+// whatever its place; an everywhere charge other than a booking is in doubt when it may have
+// been made at home, someone having been there or the trip leaving or returning that day;
+// any other is a trip charge, put in its kind's Big subcategory. A charge the trips layer
+// doesn't own is placed once per version, so the user's later correction stands.
+func (w *placing) charge(t Transaction, trip Trip, maybeHome bool) {
 	key := PlacedPrefix(t.ID) + trip.Version()
 	first := !w.Seen(key)
 	if !first && !t.State.HasLabel(Label) {
@@ -129,7 +165,7 @@ func (w *placing) charge(t Transaction, trip Trip, homeActive bool) {
 	case w.staysHome(t) || class == HomeCharge:
 		w.revert(t)
 		return
-	case class == EverywhereCharge && homeActive && !w.Settings.Kinds.Codes.IsBooking(t.Details.Code):
+	case class == EverywhereCharge && maybeHome && !w.Settings.Kinds.Codes.IsBooking(t.Details.Code):
 		reverted := w.revert(t)
 		w.Keys[t.ID] = key
 		if (flagged || reverted) && !trip.To.Before(w.Settings.Start) {
@@ -183,7 +219,7 @@ func (w *placing) booking(t Transaction) {
 }
 
 // claimed reports whether the user gave t a listed trip's label other than trip's, the trip
-// t is dated in ("" outside every trip): a booking's, or a label the trips layer didn't set
+// t was made on ("" for none): a booking's, or a label the trips layer didn't set
 // or didn't last place t under.
 func (w *placing) claimed(t Transaction, trip string) bool {
 	return slices.ContainsFunc(t.State.Labels, func(l string) bool {

@@ -106,25 +106,33 @@ func undoListing(store trips.Store, c trips.Listing) error {
 	return store.Save(list, written)
 }
 
+// travel is what the trips layer works from: its transactions, the calendar's events and the
+// trips inferred from both.
+type travel struct {
+	txs      []trips.Transaction
+	calendar []trips.Event
+	inferred []trips.Inferred
+}
+
 // inferTrips reads the card's records and the calendar's events for txs, the ledger read from
-// from, and returns the transactions the trips layer sees once plan is applied and the trips
-// inference finds in them and the calendar's evidence against the listed trips. Inference has
-// no warm-up of its own: it counts places as new from inferWarmup days into the read.
-func inferTrips(ctx context.Context, s *session, txs []ledger.Transaction, plan decide.Plan, from time.Time, listed trips.List) ([]trips.Transaction, []trips.Inferred, error) {
+// from, and returns them with the transactions the trips layer sees once plan is applied and
+// the trips inference finds in both against the listed trips. Inference has no warm-up of
+// its own: it counts places as new from inferWarmup days into the read.
+func inferTrips(ctx context.Context, s *session, txs []ledger.Transaction, plan decide.Plan, from time.Time, listed trips.List) (travel, error) {
 	recs, err := s.card.Records(ctx, from.AddDate(0, 0, -recordLead), s.today)
 	if err != nil {
-		return nil, nil, err
+		return travel{}, err
 	}
 	events, err := s.calendar.Events(ctx, from, s.today)
 	if err != nil {
-		return nil, nil, err
+		return travel{}, err
 	}
 	var calendar []trips.Evidence
 	for _, e := range events {
 		calendar = append(calendar, e.Evidence(s.trips.Home)...)
 	}
 	card := tripTransactions(txs, recs, plan, s.accounts, s.trips)
-	return card, trips.Infer(card, calendar, listed, s.trips, from.AddDate(0, 0, inferWarmup)), nil
+	return travel{txs: card, calendar: events, inferred: trips.Infer(card, calendar, listed, s.trips, from.AddDate(0, 0, inferWarmup))}, nil
 }
 
 // listTrips writes what a run changed in the trip list once every write of the run landed:

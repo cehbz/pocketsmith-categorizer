@@ -125,7 +125,7 @@ func tripRun(t *testing.T) (*session, *fakeLedger) {
 	s := &session{ledger: l, titles: map[ledger.CategoryID]string{}, today: mustParse("2026-11-03"), card: c, accounts: []string{"Card"}, calendar: stay,
 		receipts: &fakeMailbox{}, merchants: []evidence.Merchant{testGrab()}, loc: time.UTC,
 		attention: attention.Settings{Start: start, Size: attention.Size{Absolute: 1e9, SD: 1e3}},
-		trips:     trips.Settings{Kinds: trips.Kinds{Codes: trips.DefaultCodes(), Big: big}, Home: trips.Home{Places: []string{"HOMETOWN"}}, Start: start}}
+		trips:     trips.Settings{Kinds: trips.Kinds{Codes: trips.DefaultCodes(), Big: big}, Home: trips.Home{Places: []string{"HOMETOWN"}, Zone: time.UTC}, Start: start}}
 	return s, l
 }
 
@@ -688,7 +688,6 @@ func flyingRun(t *testing.T) (*session, *fakeLedger) {
 }
 
 func TestAGrabRideIsOnTheTripOrHomeByWhetherItsReceiptIsBeforeTheFlightHome(t *testing.T) {
-	pending(t)
 	for _, c := range []struct {
 		received string
 		onTrip   bool

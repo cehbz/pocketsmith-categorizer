@@ -153,13 +153,16 @@ func (r runner) run(ctx context.Context, s *session, out io.Writer) error {
 		}
 	}
 	plan := decide.Make(txs, []decide.Layer{ex.layer, s.rules}, last, start)
-	card, inferred, err := inferTrips(ctx, s, txs, plan, from, list)
+	tr, err := inferTrips(ctx, s, txs, plan, from, list)
 	if err != nil {
 		return err
 	}
-	hints := list.Hints(inferred, written)
-	list, listing := list.Update(trips.Trips(inferred), written)
-	pl := trips.Placer{Settings: s.trips, List: list, Written: written, Seen: placed.Seen, Origins: origins, Last: last, Corrected: corrected(plan), From: start, Paid: ex.paid}.Place(card)
+	for i, t := range tr.txs {
+		tr.txs[i].Receipt = ex.receipted[t.ID]
+	}
+	hints := list.Hints(tr.inferred, written)
+	list, listing := list.Update(trips.Trips(tr.inferred), written)
+	pl := trips.Placer{Settings: s.trips, List: list, Written: written, Seen: placed.Seen, Origins: origins, Last: last, Corrected: corrected(plan), From: start, Calendar: tr.calendar, Paid: ex.paid}.Place(tr.txs)
 	plan.Place(pl.Changes)
 	plan.Redecide(reverted(pl.Changes, byID), []decide.Layer{ex.layer, s.rules})
 	j := attend(txs, plan, s.attention, judged)
@@ -167,7 +170,7 @@ func (r runner) run(ctx context.Context, s *session, out io.Writer) error {
 		j.reasons[id] = append(j.reasons[id], rs...)
 	}
 	weak := map[int64]bool{}
-	for _, t := range card {
+	for _, t := range tr.txs {
 		weak[t.ID] = t.Details.Weak
 	}
 	for _, id := range j.judged { // what the evidence can't explain needs the user once
@@ -239,7 +242,7 @@ func (r runner) run(ctx context.Context, s *session, out io.Writer) error {
 		Titles: s.titles, Transactions: byID,
 		Flags: plan.Flags, FlagsApplied: flags, Reasons: landed(j.reasons, unwritten),
 		Income: j.cycles, Tolerance: s.attention.Income.Tolerance,
-		TripsAdded: withEvidence(listed.Added, inferred), TripVersions: trips.Without(pl.Versions, trips.Names(listing.Added)), Hints: hints,
+		TripsAdded: withEvidence(listed.Added, tr.inferred), TripVersions: trips.Without(pl.Versions, trips.Names(listing.Added)), Hints: hints,
 		Receipts: ex.receipts, NewHints: len(newHints), NewUnreadable: len(newUnreadable),
 	})
 	if err != nil {

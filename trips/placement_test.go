@@ -3,13 +3,14 @@ package trips
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/cehbz/pocketsmith-categorizer/categorize"
 	"github.com/cehbz/pocketsmith-categorizer/ledger"
 )
 
 var (
-	settings = Settings{Kinds: kinds, Home: Home{Places: []string{"HOME TOWN", "HOMETOWN"}}, Everywhere: []string{"GRAB"}, Start: date("2026-10-26"), CashAccount: "Checking"}
+	settings = Settings{Kinds: kinds, Home: Home{Places: []string{"HOME TOWN", "HOMETOWN"}, Zone: time.UTC}, Everywhere: []string{"GRAB"}, Start: date("2026-10-26"), CashAccount: "Checking"}
 	abroad   = Trip{Name: "trip-abroad", From: date("2026-10-05"), To: date("2026-10-30")}
 	past     = Trip{Name: "trip-past", From: date("2026-03-01"), To: date("2026-03-10")}
 )

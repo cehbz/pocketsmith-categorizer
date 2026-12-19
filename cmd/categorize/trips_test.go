@@ -120,10 +120,11 @@ func TestInferTripsReadsTheCardFromJustBeforeTheLedgerRead(t *testing.T) {
 	card := &fakeCard{recs: []trips.Record{{Account: "Card", Date: mustParse("2026-03-11"), Amount: 12.5, Name: "CAFE", Merchant: "Cafe", Code: "5812"}}}
 	s := &session{today: mustParse("2026-11-03"), card: card, accounts: []string{"Card"}, calendar: &fakeCalendar{}}
 	txs := []ledger.Transaction{{ID: 1, Date: mustParse("2026-03-10"), Amount: -12.5, Payee: "CAFE", Account: ledger.Account{Name: "Card"}}}
-	got, _, err := inferTrips(context.Background(), s, txs, decide.Plan{}, mustParse("2026-01-01"), nil)
+	tr, err := inferTrips(context.Background(), s, txs, decide.Plan{}, mustParse("2026-01-01"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
+	got := tr.txs
 	if !card.from.Equal(mustParse("2025-12-30")) || !card.to.Equal(s.today) {
 		t.Errorf("records read %v..%v; want 2025-12-30..2026-11-03", card.from, card.to)
 	}
@@ -140,10 +141,11 @@ func TestInferTripsInfersFromTheCalendarsEventsOverTheRead(t *testing.T) {
 	}}
 	s := &session{today: mustParse("2026-11-03"), card: &fakeCard{}, calendar: cal,
 		trips: trips.Settings{Kinds: trips.Kinds{Codes: trips.DefaultCodes()}, Home: trips.Home{Places: []string{"HOMETOWN"}, Airports: []string{"HMT"}}}}
-	_, got, err := inferTrips(context.Background(), s, nil, decide.Plan{}, mustParse("2026-01-01"), nil)
+	tr, err := inferTrips(context.Background(), s, nil, decide.Plan{}, mustParse("2026-01-01"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
+	got := tr.inferred
 	if !cal.from.Equal(mustParse("2026-01-01")) || !cal.to.Equal(s.today) {
 		t.Errorf("calendar read %v..%v; want 2026-01-01..2026-11-03", cal.from, cal.to)
 	}
@@ -155,7 +157,7 @@ func TestInferTripsInfersFromTheCalendarsEventsOverTheRead(t *testing.T) {
 
 func TestACalendarFailureFailsInference(t *testing.T) {
 	s := &session{today: mustParse("2026-11-03"), card: &fakeCard{}, calendar: &fakeCalendar{err: errors.New("calendar down")}}
-	if _, _, err := inferTrips(context.Background(), s, nil, decide.Plan{}, mustParse("2026-01-01"), nil); err == nil || err.Error() != "calendar down" {
+	if _, err := inferTrips(context.Background(), s, nil, decide.Plan{}, mustParse("2026-01-01"), nil); err == nil || err.Error() != "calendar down" {
 		t.Errorf("err = %v, want the calendar's", err)
 	}
 }
