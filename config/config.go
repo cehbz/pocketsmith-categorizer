@@ -290,14 +290,17 @@ func JudgedPath(home string) string {
 
 // Trips is the trips layer's configuration, naming PocketSmith categories by title.
 type Trips struct {
-	Places       []string   `toml:"places"`        // home places, as named in merchant names, payees and event locations
-	HomeSince    string     `toml:"home_since"`    // the home start, YYYY-MM-DD: nothing before it is settled
-	HomeAirports []string   `toml:"home_airports"` // home's airports, as IATA codes
-	Everywhere   []string   `toml:"everywhere"`    // merchants always everywhere merchants (Grab), as word prefixes of the merchant
-	StayHome     []string   `toml:"stay_home"`     // home categories never trip spending: bills and care paid while away
-	Big          TripTitles `toml:"big"`           // each kind's Big subcategory
-	Home         HomeKinds  `toml:"home"`          // home categories with a kind, for charges without a code
-	Codes        *Codes     `toml:"codes"`         // merchant category codes by kind; the defaults when absent
+	Places       []string   `toml:"places"`           // home places, as named in merchant names, payees and event locations
+	HomeSince    string     `toml:"home_since"`       // the home start, YYYY-MM-DD: nothing before it is settled
+	HomeAirports []string   `toml:"home_airports"`    // home's airports, as IATA codes
+	HomeTimeZone string     `toml:"home_time_zone"`   // home's time zone, as an IANA name
+	Online       []string   `toml:"online_retailers"` // merchants selling goods only online, as word prefixes of the payee or the merchant
+	HomePayees   []string   `toml:"stay_home_payees"` // payees whose charges are never trip spending
+	Everywhere   []string   `toml:"everywhere"`       // merchants always everywhere merchants (Grab), as word prefixes of the merchant
+	StayHome     []string   `toml:"stay_home"`        // home categories never trip spending: bills and care paid while away
+	Big          TripTitles `toml:"big"`              // each kind's Big subcategory
+	Home         HomeKinds  `toml:"home"`             // home categories with a kind, for charges without a code
+	Codes        *Codes     `toml:"codes"`            // merchant category codes by kind; the defaults when absent
 }
 
 // TripTitles names each kind's Big subcategory.

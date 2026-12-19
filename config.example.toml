@@ -55,9 +55,12 @@ tolerance = 1500           # how far a cycle may land from the estimate
 [trips]
 places = ["HOMETOWN", "HOME TOWN"]   # home places, as named in merchant names, payees and event locations
 home_since = "2025-01-01"            # the home start: nothing before it is settled and no trip is inferred
+home_time_zone = "Etc/GMT-9"         # home's time zone, which a trip without flights starts and ends its days in
 home_airports = ["HMT"]              # home's airports: a flight from one leaves home, a flight to one returns
 everywhere = ["GRAB"]                # always everywhere merchants, as word prefixes of the merchant
 stay_home = ["Utilities", "Phone"]   # home categories never trip spending: bills and care paid while away
+stay_home_payees = ["PLAN CO MONTHLY"] # payees never trip spending, as the ledger gives them
+online_retailers = ["BIGSHOP", "CRAFTSHOP"] # merchants selling goods only online, as word prefixes of the payee or the merchant
 
 [trips.big]                          # each kind's Big subcategory
 transport = "Trip Transport"

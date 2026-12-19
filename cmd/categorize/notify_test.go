@@ -66,7 +66,7 @@ func TestARunWithoutARunIDSavesItsReportUnderItsStartTime(t *testing.T) {
 func TestAReportWithSomethingNewInsertsOneNoticeCarryingIt(t *testing.T) {
 	n, b := newNotifier(t)
 	var out strings.Builder
-	r := report.Run{RunID: "(none)", Flags: []categorize.Change{{Charge: 1}}, FlagsApplied: 1}
+	r := report.Run{RunID: "(none)", Flags: []categorize.Change{{Charge: 1}}, FlagsApplied: 1, Reasons: map[int64][]string{1: {"attention-large"}}}
 	if err := n.report(context.Background(), &out, r); err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestAnInsertFailureFailsTheReport(t *testing.T) {
 	n, b := newNotifier(t)
 	b.err = gmail.ErrAuth
 	var out strings.Builder
-	r := report.Run{RunID: "(none)", Flags: []categorize.Change{{Charge: 1}}, FlagsApplied: 1}
+	r := report.Run{RunID: "(none)", Flags: []categorize.Change{{Charge: 1}}, FlagsApplied: 1, Reasons: map[int64][]string{1: {"attention-large"}}}
 	if err := n.report(context.Background(), &out, r); !errors.Is(err, gmail.ErrAuth) {
 		t.Errorf("report: %v; want the insert's error", err)
 	}

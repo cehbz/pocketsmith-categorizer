@@ -125,3 +125,55 @@ func TestAnAPIErrorFailsTheReadWithoutTheCredentials(t *testing.T) {
 		t.Errorf("Accounts error = %v, want Plaid's error code without the credentials", err)
 	}
 }
+
+// records are the card's records of txs, all on the mapped account.
+func records(t *testing.T, txs ...Transaction) map[string]trips.Record {
+	t.Helper()
+	for i := range txs {
+		txs[i].AccountID, txs[i].Date, txs[i].Amount = "acc-1", "2026-01-12", 5
+	}
+	c, _ := server(t, txs, 500)
+	got, err := Card{Client: c, Accounts: map[string]string{"1111": "Card"}}.Records(context.Background(), mustDay("2026-01-01"), mustDay("2026-01-31"))
+	if err != nil || len(got) != len(txs) {
+		t.Fatalf("Records = %+v, %v; want %d", got, err, len(txs))
+	}
+	out := map[string]trips.Record{}
+	for _, r := range got {
+		out[r.ID] = r
+	}
+	return out
+}
+
+func TestARecordSaysWhenTheIssuerAuthorizedItOnTheIssuersClock(t *testing.T) {
+	pending(t)
+	got := records(t,
+		Transaction{ID: "timed", AuthorizedDate: "2026-01-10", Authorized: "2026-01-10T09:30:00Z"},
+		Transaction{ID: "summer", AuthorizedDate: "2026-07-10", Authorized: "2026-07-10T09:30:00Z"},
+		Transaction{ID: "midnight", AuthorizedDate: "2026-01-10", Authorized: "2026-01-10T00:00:00Z"},
+		Transaction{ID: "none"})
+	if r, want := got["timed"], time.Date(2026, 1, 10, 14, 30, 0, 0, time.UTC); !r.Authorized.Equal(mustDay("2026-01-10")) || !r.Made.Equal(want) {
+		t.Errorf("timed: authorized %v at %v, want 2026-01-10 at %v", r.Authorized, r.Made, want)
+	}
+	if r, want := got["summer"], time.Date(2026, 7, 10, 13, 30, 0, 0, time.UTC); !r.Made.Equal(want) {
+		t.Errorf("summer: made %v, want %v", r.Made, want)
+	}
+	if r := got["midnight"]; !r.Authorized.Equal(mustDay("2026-01-10")) || !r.Made.IsZero() {
+		t.Errorf("midnight: authorized %v at %v, want the date and no time", r.Authorized, r.Made)
+	}
+	if r := got["none"]; !r.Authorized.IsZero() || !r.Made.IsZero() {
+		t.Errorf("none: authorized %v at %v, want neither", r.Authorized, r.Made)
+	}
+}
+
+func TestARecordsMerchantIsAnOnlineMarketplaceWhenTheIssuerIsSure(t *testing.T) {
+	pending(t)
+	const marketplace = "GENERAL_MERCHANDISE_ONLINE_MARKETPLACES"
+	got := records(t,
+		Transaction{ID: "high", Category: Category{marketplace, "HIGH"}}, Transaction{ID: "very high", Category: Category{marketplace, "VERY_HIGH"}},
+		Transaction{ID: "low", Category: Category{marketplace, "LOW"}}, Transaction{ID: "other", Category: Category{"FOOD_AND_DRINK_COFFEE", "HIGH"}})
+	for id, want := range map[string]bool{"high": true, "very high": true, "low": false, "other": false} {
+		if got[id].Online != want {
+			t.Errorf("%s: online marketplace %v, want %v", id, got[id].Online, want)
+		}
+	}
+}

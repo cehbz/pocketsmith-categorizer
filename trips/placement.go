@@ -45,6 +45,7 @@ type Placer struct {
 	Last      map[int64]categorize.Change // each transaction's change the journal last recorded the categorizer making
 	Corrected map[int64]bool              // transactions the user recategorized since the categorizer set them
 	From      time.Time                   // the placement start: transactions dated before it are history only
+	Calendar  []Event                     // the calendar's events, whose flights say when a trip leaves and returns
 	Paid      map[int64]int64             // by credit, the charge that paid what it refunds, as a merchant's evidence says
 }
 

@@ -315,6 +315,7 @@ const tripsConfig = `
 [trips]
 places = ["HOMETOWN"]
 home_since = "2025-01-01"
+home_time_zone = "Africa/Nairobi"
 home_airports = ["HMT"]
 everywhere = ["GRAB"]
 stay_home = ["Utilities", "Doctor"]
@@ -466,6 +467,35 @@ func TestTripSettingsNamesAnUnknownStayHomeTitleAndNeedsNone(t *testing.T) {
 	}
 	if s, err := c.TripSettings(tripCats, tripStart); err != nil || len(s.StayHome) != 0 {
 		t.Errorf("without stay_home: %v, %v; want none", s.StayHome, err)
+	}
+}
+
+func TestTripSettingsReadHomesTimeZoneTheOnlineRetailersAndTheStayHomePayees(t *testing.T) {
+	pending(t)
+	load := func(trips string) Config {
+		t.Helper()
+		c, err := Load(write(t, "config.toml", full+trips, 0o600))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	named := strings.Replace(tripsConfig, "[trips]\n", "[trips]\nonline_retailers = [\"BIGSHOP\"]\nstay_home_payees = [\"PLAN CO MONTHLY\"]\n", 1)
+	s, err := load(named).TripSettings(tripCats, tripStart)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Home.Zone == nil || s.Home.Zone.String() != "Africa/Nairobi" {
+		t.Errorf("home's time zone = %v, want Africa/Nairobi", s.Home.Zone)
+	}
+	if !slices.Equal(s.Online, []string{"BIGSHOP"}) || !slices.Equal(s.HomePayees, []string{"PLAN CO MONTHLY"}) {
+		t.Errorf("online retailers %v, stay-home payees %v; want the config's", s.Online, s.HomePayees)
+	}
+	for what, zone := range map[string]string{"missing": "", "unknown": "home_time_zone = \"Nowhere/City\"\n"} {
+		_, err := load(strings.Replace(tripsConfig, "home_time_zone = \"Africa/Nairobi\"\n", zone, 1)).TripSettings(tripCats, tripStart)
+		if err == nil || !strings.Contains(err.Error(), "trips.home_time_zone") {
+			t.Errorf("%s time zone: error %v, want one naming trips.home_time_zone", what, err)
+		}
 	}
 }
 

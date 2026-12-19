@@ -13,6 +13,7 @@ type Event struct {
 	Start    time.Time // its first local date, midnight UTC
 	End      time.Time // its last local date; for an all-day event, the day after its last, as calendars keep it
 	AllDay   bool
+	Span     // its moments, from start to end; zero for an all-day event
 }
 
 // Calendar is the user's calendar.

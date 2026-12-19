@@ -46,6 +46,16 @@ type Transaction struct {
 	Code      string  `json:"merchant_category_code"`
 	Channel   string  `json:"payment_channel"`
 	Pending   bool    `json:"pending"`
+
+	AuthorizedDate string   `json:"authorized_date"`
+	Authorized     string   `json:"authorized_datetime"` // on the issuer's clock, though labelled UTC; midnight when it gives no time
+	Category       Category `json:"personal_finance_category"`
+}
+
+// Category is what Plaid takes a transaction to be, and how sure it is.
+type Category struct {
+	Detailed   string `json:"detailed"`
+	Confidence string `json:"confidence_level"`
 }
 
 // Accounts lists the item's accounts.

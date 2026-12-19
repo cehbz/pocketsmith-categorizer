@@ -5,6 +5,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/cehbz/pocketsmith-categorizer/learn"
@@ -17,6 +18,7 @@ type Transaction struct {
 	ledger.Transaction
 	Details Details      // zero when no record matched
 	Home    ledger.State // its state once the other layers have decided
+	Receipt time.Time    // the moment its receipt gives; zero when it has none
 }
 
 // Charge reports whether t is spending: a debit that isn't a transfer.

@@ -23,6 +23,10 @@ type Record struct {
 	Merchant string    // the issuer's merchant name; empty when it has none
 	Code     string    // the merchant category code; empty when it has none
 	InStore  bool      // paid in person
+
+	Online     bool      // the issuer is sure its merchant is an online marketplace
+	Authorized time.Time // the date the issuer authorized it, midnight UTC; zero when it gives none
+	Made       time.Time // the moment the issuer authorized it; zero when it gives none
 }
 
 // Card is the card issuer's records.
@@ -36,6 +40,10 @@ type Details struct {
 	Code     string
 	InStore  bool
 	Weak     bool // the record shares no payee word with the transaction
+
+	Online     bool      // the issuer is sure the merchant is an online marketplace
+	Authorized time.Time // the date the issuer authorized it
+	Made       time.Time // the moment the issuer authorized it; zero when it gives none
 }
 
 const (

@@ -81,6 +81,9 @@ func TestEventsDecodeOnTheirLocalDatesAcrossPages(t *testing.T) {
 		{Title: "Stay at Inn Farcity", Location: "1 Harbour Road, Farcity", Start: mustDay("2026-03-11"), End: mustDay("2026-03-14"), AllDay: true},
 		{Title: "Dinner", Start: mustDay("2026-03-12"), End: mustDay("2026-03-12")},
 	}
+	for i := range got {
+		got[i].Span = trips.Span{} // the moments have their own test
+	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Events = %+v, want %+v", got, want)
 	}
@@ -128,5 +131,26 @@ func TestACalendarIDIsEscapedInThePath(t *testing.T) {
 	defer srv.Close()
 	if _, err := (&Client{BaseURL: srv.URL, ID: id, HTTP: bearer("tok3n")}).Events(context.Background(), mustDay("2026-03-01"), mustDay("2026-03-31")); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestATimedEventKeepsItsMomentsAndAnAllDayEventHasNone(t *testing.T) {
+	pending(t)
+	srv, _ := calendar(t, []map[string]any{
+		{"summary": "HMT-FAR ZZ101", "start": map[string]string{"dateTime": "2026-03-10T23:30:00Z", "timeZone": "Africa/Nairobi"},
+			"end": map[string]string{"dateTime": "2026-03-11T06:00:00+03:00", "timeZone": "Africa/Nairobi"}},
+		{"summary": "Stay at Inn Farcity", "start": map[string]string{"date": "2026-03-11"}, "end": map[string]string{"date": "2026-03-14"}},
+	})
+	c := &Client{BaseURL: srv.URL, ID: "cal@example.com", HTTP: bearer("tok3n")}
+	got, err := c.Events(context.Background(), mustDay("2026-03-01"), mustDay("2026-03-31"))
+	if err != nil || len(got) != 2 {
+		t.Fatalf("Events = %+v, %v; want 2", got, err)
+	}
+	leaves, arrives := time.Date(2026, 3, 10, 23, 30, 0, 0, time.UTC), time.Date(2026, 3, 11, 3, 0, 0, 0, time.UTC)
+	if !got[0].From.Equal(leaves) || !got[0].To.Equal(arrives) {
+		t.Errorf("flight from %v to %v, want %v to %v", got[0].From, got[0].To, leaves, arrives)
+	}
+	if !got[1].From.IsZero() || !got[1].To.IsZero() {
+		t.Errorf("all-day stay from %v to %v, want no moments", got[1].From, got[1].To)
 	}
 }

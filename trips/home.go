@@ -9,9 +9,10 @@ import (
 // Home is where the household lives: the names of its places, its airports and the day it
 // started there. Before the home start nothing is settled.
 type Home struct {
-	Places   []string  // as payees, merchant names and event locations name them
-	Airports []string  // IATA codes
-	Since    time.Time // the home start
+	Places   []string       // as payees, merchant names and event locations name them
+	Airports []string       // IATA codes
+	Since    time.Time      // the home start
+	Zone     *time.Location // its time zone; UTC when nil
 }
 
 // Names reports whether text names a home place, in any case.

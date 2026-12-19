@@ -655,6 +655,59 @@ func TestATripHintMakesANoticeOnceAndStaysInTheReport(t *testing.T) {
 	}
 }
 
+func TestAChargePlacedOnAListedTripMakesANoticeSayingItsToReview(t *testing.T) {
+	pending(t)
+	newRunner, _ := runners(t)
+	s, l := tripRun(t)
+	b := &fakeInbox{}
+	noticed(t, newRunner, s, b)
+	noticed(t, newRunner, s, b) // settled: nothing new
+	before := len(b.notices)
+	l.txs[30] = ledger.Transaction{ID: 30, Date: mustParse("2026-10-06"), Amount: -14, Payee: "GRILL FARCITY", Account: ledger.Account{Name: "Card"}, State: ledger.State{Category: 5}}
+	out := noticed(t, newRunner, s, b)
+	if got := l.txs[30].State; !got.NeedsReview || !got.HasLabel(trips.Placed) {
+		t.Fatalf("the late charge %+v; want it on the trip and in review\n%s", got, out)
+	}
+	if len(b.notices) != before+1 || b.notices[before].Subject != "Categorizer: 1 transaction to review" {
+		t.Errorf("notices %+v; want one more, for the charge to review\n%s", b.notices[before:], out)
+	}
+}
+
+// flyingRun is tripRun with a flight home landing at 12:00 on its trip's last day.
+func flyingRun(t *testing.T) (*session, *fakeLedger) {
+	t.Helper()
+	s, l := tripRun(t)
+	s.trips.Home.Airports, s.trips.Home.Zone, s.trips.Everywhere = []string{"HMT"}, time.UTC, []string{"GRAB"}
+	day := mustParse("2026-10-07")
+	c := s.calendar.(*fakeCalendar)
+	c.events = append(c.events, trips.Event{Title: "FAR-HMT ZZ104", Start: day, End: day, Span: trips.Span{From: at("2026-10-07T09:00:00Z"), To: at("2026-10-07T12:00:00Z")}})
+	m := testGrab()
+	m.Start = mustParse("2026-10-01")
+	s.merchants, s.rates = []evidence.Merchant{m}, rates(t, "35")
+	return s, l
+}
+
+func TestAGrabRideIsOnTheTripOrHomeByWhetherItsReceiptIsBeforeTheFlightHome(t *testing.T) {
+	pending(t)
+	for _, c := range []struct {
+		received string
+		onTrip   bool
+	}{{"2026-10-07T07:00:00Z", true}, {"2026-10-07T15:00:00Z", false}} {
+		newRunner, _ := runners(t)
+		s, l := flyingRun(t)
+		l.txs[11] = ledger.Transaction{ID: 11, Date: mustParse("2026-10-07"), Amount: -2, Payee: "GRAB", Account: ledger.Account{Name: "Card"}, State: ledger.State{NeedsReview: true}}
+		s.receipts = &fakeMailbox{messages: map[string][]gmail.Message{grab.Query: {ride("m1", c.received)}}}
+		var out strings.Builder
+		if err := newRunner().run(context.Background(), s, &out); err != nil {
+			t.Fatalf("%v\n%s", err, out.String())
+		}
+		got := l.txs[11].State
+		if got.HasLabel(trips.Label) != c.onTrip || !got.HasLabel(trips.Label) && got.Category != 21 || got.HasLabel(trips.Unsure) {
+			t.Errorf("ride at %s: %+v; want on the trip %v, and a ride otherwise\n%s", c.received, got, c.onTrip, out.String())
+		}
+	}
+}
+
 func TestCardEvidenceAloneIsAPossibleTripHintedOnceThatListsNothingAndPlacesNothing(t *testing.T) {
 	newRunner, store := runners(t)
 	s, l := tripRun(t)
