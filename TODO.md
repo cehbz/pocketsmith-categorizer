@@ -18,3 +18,4 @@
 - A trip's inferred start runs days early: in-store charges at home at places new to the card, in the days before a trip, read as travel evidence and join the trip's run, so the hint shows a start before the listed one. Not investigated.
 - A trip charge's kind counts a reviewed category without a categorizer label as the user's decision, but PocketSmith's import guess stays on a charge the user reviews without changing it, so on a trip that guess outranks the merchant code (19 older trip charges moved by such guesses, 9 corrected by hand). Spec change: record each transaction's category when a run first sees it, and count a reviewed category equal to it as a guess.
 - Defining and editing trips is a hand edit of `trips.toml`; give it an easier interface.
+- Give each new payee in the daily email a one-line guess at who it is, drawn from the user's mail and calendar (such as a restaurant booked for that day), since a bank's payee text is slow to check.
