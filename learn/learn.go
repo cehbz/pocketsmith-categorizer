@@ -11,13 +11,23 @@ import (
 	"github.com/cehbz/pocketsmith-categorizer/ledger"
 )
 
-// PayeeKey is the first two words of a payee: "GOOGLE *FI AbCDE1" is "GOOGLE FI". A payee
-// with no letters has an empty key.
+// PayeeKey is the first two words naming a payee: "GOOGLE *FI AbCDE1" is "GOOGLE FI", and
+// "SENDCO LTD RENT USDUSD ALICE EXAMPLE" is "ALICE EXAMPLE". A payee with no letters has an
+// empty key.
 func PayeeKey(payee string) string { return key(words(payee), 2) }
 
-// words are the runs of letters in payee, upper-cased.
+// currencyPair is what the bank writes before the recipient of a payment sent through a
+// transfer service, after the service and the payment's reference.
+const currencyPair = "USDUSD"
+
+// words are the runs of letters naming payee, upper-cased: the recipient's when payee gives
+// one after the currency pair, else all of them.
 func words(payee string) []string {
-	return strings.FieldsFunc(strings.ToUpper(payee), func(r rune) bool { return r < 'A' || r > 'Z' })
+	ws := strings.FieldsFunc(strings.ToUpper(payee), func(r rune) bool { return r < 'A' || r > 'Z' })
+	if i := slices.Index(ws, currencyPair); i >= 0 && i+1 < len(ws) {
+		return ws[i+1:]
+	}
+	return ws
 }
 
 // key is the first n of ws.
@@ -43,7 +53,7 @@ type Proposal struct {
 
 // Propose returns a proposal for each payee key whose user categorizations in txs are
 // unanimous and number least or more, and at least minCategorizations, unless covered reports
-// that a layer already decides one of them. A key is a payee's first two words, lengthened a word at a time while the
+// that a layer already decides one of them. A key is the first two words naming a payee, lengthened a word at a time while the
 // categorizations behind it disagree. A proposal is dropped when its key has fewer than 4
 // letters or its pattern matches a transaction in txs categorized otherwise, whoever
 // categorized it. Proposals are sorted by key.

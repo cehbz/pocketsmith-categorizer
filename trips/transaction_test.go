@@ -43,3 +43,9 @@ func TestThePayeeKeySkipsTokensWithThreeOrMoreDigits(t *testing.T) {
 		}
 	}
 }
+
+func TestTheMerchantOfAPaymentThroughATransferServiceIsItsRecipient(t *testing.T) {
+	if got := (Transaction{Transaction: ledger.Transaction{Payee: "SENDCO LTD RENT USDUSD ALICE EXAMPLE"}}).Merchant(); got != "ALICE EXAMPLE" {
+		t.Errorf("merchant = %q, want ALICE EXAMPLE", got)
+	}
+}

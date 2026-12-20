@@ -1,6 +1,7 @@
 package attention
 
 import (
+	"fmt"
 	"math"
 	"slices"
 	"testing"
@@ -164,5 +165,29 @@ func TestMonthlyIncomeIsACreditInTheCategory(t *testing.T) {
 	}
 	if has(h.Reasons(Case{Transaction: credit}, size, 0), MonthlyIncome) {
 		t.Error("an uncategorized credit is Monthly Income")
+	}
+}
+
+func TestAFirstPaymentToARecipientThroughAKnownTransferServiceIsNew(t *testing.T) {
+	alice := tx(1, "2026-05-01", -30, "SENDCO LTD GIFT USDUSD ALICE EXAMPLE", 0)
+	if !has(reasons(alice, tx(9, "2026-06-01", -30, "SENDCO LTD GIFT USDUSD BOB SAMPLE", 0)), NewPayee) {
+		t.Error("the first payment to BOB SAMPLE isn't a new payee's")
+	}
+	if has(reasons(alice, tx(9, "2026-06-01", -30, "SENDCO LTD LUNCH USDUSD ALICE EXAMPLE", 0)), NewPayee) {
+		t.Error("a second payment to ALICE EXAMPLE is a new payee's")
+	}
+}
+
+func TestAPaymentIsLargeAgainstItsRecipientsEarlierPayments(t *testing.T) {
+	var txs []ledger.Transaction
+	for i, a := range []float64{30, 31, 29, 30, 32, 30} {
+		d := fmt.Sprintf("2026-0%d-01", i+1)
+		txs = append(txs, tx(int64(2*i+1), d, -a, "SENDCO LTD GIFT USDUSD ALICE EXAMPLE", 0), tx(int64(2*i+2), d, -10*a, "SENDCO LTD RENT USDUSD BOB SAMPLE", 0))
+	}
+	if !has(reasons(append(txs, tx(99, "2026-07-01", -300, "SENDCO LTD GIFT USDUSD ALICE EXAMPLE", 0))...), Large) {
+		t.Error("ten times ALICE EXAMPLE's usual payment isn't large")
+	}
+	if has(reasons(append(txs, tx(99, "2026-07-01", -300, "SENDCO LTD RENT USDUSD BOB SAMPLE", 0))...), Large) {
+		t.Error("BOB SAMPLE's usual payment is large")
 	}
 }

@@ -178,3 +178,35 @@ func TestProposeDropsAPatternMatchingAnotherCategory(t *testing.T) {
 		}
 	}
 }
+
+func TestThePayeeKeyOfAPaymentThroughATransferServiceIsItsRecipients(t *testing.T) {
+	for payee, want := range map[string]string{
+		"SENDCO LTD RENT USDUSD ALICE EXAMPLE*2":    "ALICE EXAMPLE",
+		"SENDCO LTD INVOICE 7 USDUSD ALICE EXAMPLE": "ALICE EXAMPLE",
+		"SENDCO LTD RENT USDUSD BOB SAMPLE":         "BOB SAMPLE",
+		"ALICE EXAMPLE SENDCO USDUSD":               "ALICE EXAMPLE", // no recipient after the pair
+	} {
+		if got := PayeeKey(payee); got != want {
+			t.Errorf("PayeeKey(%q) = %q, want %q", payee, got, want)
+		}
+	}
+}
+
+func TestProposeLearnsARecipientNotThePaymentsReference(t *testing.T) {
+	txs := []ledger.Transaction{
+		user("SENDCO LTD RENT USDUSD ALICE EXAMPLE", "2026-01-01", 5), user("SENDCO LTD GIFT USDUSD ALICE EXAMPLE", "2026-02-01", 5),
+		user("SENDCO LTD GIFT USDUSD BOB SAMPLE", "2026-01-01", 6), user("SENDCO LTD GIFT USDUSD BOB SAMPLE", "2026-02-01", 6),
+		user("SENDCO LTD LUNCH USDUSD MS CAROL EXAMPLE", "2026-01-01", 7), user("SENDCO LTD LUNCH USDUSD MS CAROL EXAMPLE", "2026-02-01", 7),
+		user("SENDCO LTD LUNCH USDUSD MS CAROL SAMPLE", "2026-01-01", 8), user("SENDCO LTD LUNCH USDUSD MS CAROL SAMPLE", "2026-02-01", 8),
+	}
+	got := Propose(txs, 2, never)
+	want := []Proposal{
+		{Key: "ALICE EXAMPLE", Category: 5, Count: 2, Pattern: Pattern("ALICE EXAMPLE")},
+		{Key: "BOB SAMPLE", Category: 6, Count: 2, Pattern: Pattern("BOB SAMPLE")},
+		{Key: "MS CAROL EXAMPLE", Category: 7, Count: 2, Pattern: Pattern("MS CAROL EXAMPLE")},
+		{Key: "MS CAROL SAMPLE", Category: 8, Count: 2, Pattern: Pattern("MS CAROL SAMPLE")},
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("Propose = %+v, want %+v", got, want)
+	}
+}
