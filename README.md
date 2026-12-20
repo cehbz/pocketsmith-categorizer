@@ -16,7 +16,7 @@ A run reads my transactions through my [PocketSmith client](https://github.com/c
 
 ## How it differs
 
-TODO(user): Which other categorizers or approaches does this differ from, and how? For instance PocketSmith's own category rules, which `translate` converted into this categorizer's rules file and which match a payee keyword to a category, or any other tool you considered.
+PocketSmith has its own category rules and guesses a category when it imports a transaction. I spent too much time correcting those categories by hand, and I was rightly afraid that errors were creeping in. This goes by merchants' receipts, card records and my calendar as well as the payee, turns my corrections into rules, and flags the transactions that need me so that a doubtful category doesn't pass unnoticed. I knew of no other tool for this and didn't really look for one.
 
 ## What it doesn't do
 
