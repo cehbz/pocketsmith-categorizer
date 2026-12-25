@@ -21,8 +21,8 @@ func TestAttentionLabelsReadAsPhrases(t *testing.T) {
 		trips.Unsure:             "trip placement in doubt",
 		"attention-odd-hour":     "odd-hour",
 	} {
-		if got := phrase(label); got != want {
-			t.Errorf("phrase(%q) = %q, want %q", label, got, want)
+		if got := Phrase(label); got != want {
+			t.Errorf("Phrase(%q) = %q, want %q", label, got, want)
 		}
 	}
 }
@@ -52,7 +52,7 @@ func TestAmountsCarryASignAndThousandsSeparators(t *testing.T) {
 		0:           "0.00",
 		-0.001:      "0.00",
 	} {
-		if got := amount(v); got != want {
+		if got := Amount(v); got != want {
 			t.Errorf("amount(%v) = %q, want %q", v, got, want)
 		}
 	}

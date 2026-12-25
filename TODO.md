@@ -1,6 +1,11 @@
 # TODO
 
-- [2 med, rated 2026-12-23] Extract the Google OAuth and API client the categorizer shares with pkm watcher into a common module, and give each app its own OAuth client registration; the categorizer reuses pkm watcher's for now. The OAuth code is in `gcal` and the token file is `calendar-token.json`, though both now serve Gmail too.
+- [5 sm, rated 2026-12-25] Give the review page a Check button: the transaction isn't routine and needs something from the user, so it becomes an item in the morning brief.
+- [3 sm, rated 2026-12-25] Give the review page a Later button: the transaction isn't shown for a week.
+- [3 med, rated 2026-12-25] Have Claude guess the category of a payee with no history, from the user's mail and calendar.
+- [1 med, rated 2026-12-25] Sign in to Google and read mail through `~/projects/gmail-reader`, which the morning briefing uses, in place of the copy here (`gcal/oauth.go`, the reading half of `gmail/gmail.go`). Its `Connection` signs in and its `Mailbox` finds messages; it only reads, so inserting notices stays here. pkm watcher could move too. Nothing changes for the user; the gain is one place to fix.
+- [1 sm, rated 2026-12-25] Give the categorizer its own OAuth client registration; it reuses pkm watcher's for now.
+  - The token file is `calendar-token.json`, though it serves Gmail too.
 - [2 sm, rated 2026-12-23, blocked: only if failures continue] If Frankfurter keeps failing, replace it with Yahoo's `THB=X` chart (the user's pick): its daily closes fit the card charges as well as ECB's (`research.md`). Its bars are stamped at London midnight, so a bar's date is taken in Europe/London.
 - [2 med, rated 2026-12-23] Grab and Patreon can include widely varying amounts under a single payee, which can trigger `attention-large`; consider adding more context to disambiguate.
 - [2 med, rated 2026-12-23] Unattended secrets through a 1Password service account: a vault holding only the categorizer's secrets, the token in the Keychain, `op` reading without a prompt. Owner-only files hold them now. Plan eligibility for service accounts is unverified.

@@ -83,6 +83,11 @@ func (s State) UserLabels() []string {
 	return out
 }
 
+// CategorizerLabels are the labels of s naming the layer that decided it.
+func (s State) CategorizerLabels() []string {
+	return slices.DeleteFunc(slices.Clone(s.Labels), func(l string) bool { return !IsCategorizerLabel(l) })
+}
+
 // UserDecided reports whether the user categorized t: reviewed, categorized, not the categorizer's.
 func (t Transaction) UserDecided() bool {
 	return !t.State.NeedsReview && !t.State.Owned() && t.State.Category != 0

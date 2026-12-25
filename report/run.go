@@ -22,6 +22,7 @@ import (
 
 // Run is what a categorize run did and found.
 type Run struct {
+	ReviewPage     string // the review page's address, if any
 	RunID          string
 	At             time.Time           // when the run started, in local time
 	Changes        []categorize.Change // planned decisions, applied in order
@@ -92,6 +93,7 @@ func WriteRunHTML(w io.Writer, r Run) error { return r.layout().writeHTML(w) }
 // layout is r's report laid out for the user.
 func (r Run) layout() doc {
 	d := doc{header: fmt.Sprintf("Run %s · %d of %d changes applied", r.At.Format("2006-01-02 15:04"), r.Applied+r.FlagsApplied, len(r.Changes)+len(r.Flags))}
+	d.review = r.ReviewPage
 	if r.Receipts.StaleRates != nil {
 		d.notes = append(d.notes, fmt.Sprintf("Receipts matched on stale rates: %v", r.Receipts.StaleRates))
 	}
@@ -133,7 +135,7 @@ func (r Run) move(before, after ledger.CategoryID) string {
 // charge is the date, payee and amount of transaction id.
 func (r Run) charge(id int64) []string {
 	t := r.Transactions[id]
-	return []string{r.date(t.Date), t.Payee, amount(t.Amount)}
+	return []string{r.date(t.Date), t.Payee, Amount(t.Amount)}
 }
 
 // span is a trip's dates.
@@ -183,7 +185,7 @@ func (r Run) suggestions() section {
 	t := table{cols: cols([]string{"Date", "Payee", "Amount", "Category", "By"}, "Amount")}
 	for _, s := range r.Suggestions {
 		tx := s.Transaction
-		t.rows = append(t.rows, []string{r.date(tx.Date), tx.Payee, amount(tx.Amount), r.move(tx.State.Category, s.Decision.Category), decider(s.Decision.Reason, s.Decision.Source)})
+		t.rows = append(t.rows, []string{r.date(tx.Date), tx.Payee, Amount(tx.Amount), r.move(tx.State.Category, s.Decision.Category), decider(s.Decision.Reason, s.Decision.Source)})
 	}
 	return tabled("Suggestions", t)
 }
@@ -289,7 +291,7 @@ func (r Run) notApplied() section {
 func (r Run) undecided() section {
 	t := table{cols: cols([]string{"Date", "Payee", "Account", "Amount", "Category now"}, "Amount")}
 	for _, tx := range r.Undecided {
-		t.rows = append(t.rows, []string{r.date(tx.Date), tx.Payee, tx.Account.Name, amount(tx.Amount), r.title(tx.State.Category)})
+		t.rows = append(t.rows, []string{r.date(tx.Date), tx.Payee, tx.Account.Name, Amount(tx.Amount), r.title(tx.State.Category)})
 	}
 	return tabled("Undecided", t)
 }
@@ -300,7 +302,7 @@ func (r Run) reviewReasons() section {
 	for _, id := range byDate(r.Reasons, r.Transactions) {
 		phrases := make([]string, len(r.Reasons[id]))
 		for i, l := range r.Reasons[id] {
-			phrases[i] = phrase(l)
+			phrases[i] = Phrase(l)
 		}
 		t.rows = append(t.rows, append(r.charge(id), strings.Join(phrases, ", ")))
 	}
@@ -324,7 +326,7 @@ func (r Run) applied() []section {
 		switch c.Reason.Why {
 		case categorize.ByReceipt:
 			t := r.Transactions[c.Charge]
-			receipts.rows = append(receipts.rows, []string{r.date(t.Date), evidence.Title(c.Reason.Merchant), amount(t.Amount), r.move(c.Before.Category, c.After.Category), c.Reason.Receipt})
+			receipts.rows = append(receipts.rows, []string{r.date(t.Date), evidence.Title(c.Reason.Merchant), Amount(t.Amount), r.move(c.Before.Category, c.After.Category), c.Reason.Receipt})
 		case categorize.ByRule:
 			if c.Before.Category == c.After.Category {
 				confirmed.rows = append(confirmed.rows, append(row, c.Reason.Rule))
@@ -379,7 +381,7 @@ func (r Run) income() section {
 		}
 		status := "awaiting card bill and rent"
 		if c.Ready {
-			status = fmt.Sprintf("expected %s, off by %s", money(c.Expected), amount(c.Actual-c.Expected))
+			status = fmt.Sprintf("expected %s, off by %s", money(c.Expected), Amount(c.Actual-c.Expected))
 			if c.Mismatch(r.Tolerance) {
 				status += ", mismatch"
 			}

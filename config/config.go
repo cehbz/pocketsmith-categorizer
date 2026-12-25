@@ -211,6 +211,15 @@ func MemoPath(home string) string {
 	return filepath.Join(home, ".local", "state", "pocketsmith-categorizer", "shown.json")
 }
 
+// AnswersPath is what the user has said, on the review page, of transactions still in review,
+// under home.
+func AnswersPath(home string) string {
+	return filepath.Join(home, ".local", "state", "pocketsmith-categorizer", "answers.json")
+}
+
+// ReviewURL is the review page's address.
+const ReviewURL = "http://localhost:8791/"
+
 // Attention is when a transaction needs the user.
 type Attention struct {
 	Start string  `toml:"start"` // first date judged whether or not it needs review, YYYY-MM-DD

@@ -28,8 +28,8 @@ var phrases = map[string]string{
 	trips.Unsure:             "trip placement in doubt",
 }
 
-// phrase is an attention label in plain words; an unknown one is shown without its prefix.
-func phrase(label string) string {
+// Phrase is an attention label in plain words; an unknown one is shown without its prefix.
+func Phrase(label string) string {
 	if p, ok := phrases[label]; ok {
 		return p
 	}
@@ -47,8 +47,8 @@ func date(d time.Time, year int) string {
 	return d.Format("Jan 2, 2006")
 }
 
-// amount is v with its sign, a minus sign for a charge, and thousands separators.
-func amount(v float64) string {
+// Amount is v with its sign, a minus sign for a charge, and thousands separators.
+func Amount(v float64) string {
 	s := money(v)
 	switch cents := math.Round(v * 100); {
 	case cents < 0:

@@ -21,6 +21,7 @@ import (
 	"github.com/cehbz/pocketsmith-categorizer/ledger"
 	"github.com/cehbz/pocketsmith-categorizer/memo"
 	"github.com/cehbz/pocketsmith-categorizer/report"
+	"github.com/cehbz/pocketsmith-categorizer/review"
 	"github.com/cehbz/pocketsmith-categorizer/rules"
 	"github.com/cehbz/pocketsmith-categorizer/tripfile"
 	"github.com/cehbz/pocketsmith-categorizer/trips"
@@ -81,6 +82,9 @@ func scheduled(ctx context.Context, home, configPath, rulesPath, journalDir stri
 	if r.evidence, err = evidence.Load(config.EvidencePath(home)); err != nil {
 		return err
 	}
+	if r.answers, err = review.LoadAnswers(config.AnswersPath(home)); err != nil {
+		return err
+	}
 	return r.run(ctx, s, out)
 }
 
@@ -91,8 +95,9 @@ type runner struct {
 	evidence                      *evidence.Store
 	journal                       journal.Store
 	trips                         trips.Store
-	lookback, history             int       // days back the categorizer re-decides its own work, and of history read
-	notify                        *notifier // with notices on, delivers the report
+	answers                       review.Answers // the categories the user called wrong
+	lookback, history             int            // days back the categorizer re-decides its own work, and of history read
+	notify                        *notifier      // with notices on, delivers the report
 }
 
 // run revises the rules file, decides, places, flags and applies a run's changes, lists the
@@ -152,7 +157,8 @@ func (r runner) run(ctx context.Context, s *session, out io.Writer) error {
 			return err
 		}
 	}
-	plan := decide.Make(txs, []decide.Layer{ex.layer, s.rules}, last, start)
+	layers := []decide.Layer{r.answers.Layer(ex.layer), r.answers.Layer(s.rules)}
+	plan := decide.Make(txs, layers, last, start)
 	tr, err := inferTrips(ctx, s, txs, plan, from, list)
 	if err != nil {
 		return err
@@ -164,7 +170,7 @@ func (r runner) run(ctx context.Context, s *session, out io.Writer) error {
 	list, listing := list.Update(trips.Trips(tr.inferred), written)
 	pl := trips.Placer{Settings: s.trips, List: list, Written: written, Seen: placed.Seen, Origins: origins, Last: last, Corrected: corrected(plan), From: start, Calendar: tr.calendar, Paid: ex.paid}.Place(tr.txs)
 	plan.Place(pl.Changes)
-	plan.Redecide(reverted(pl.Changes, byID), []decide.Layer{ex.layer, s.rules})
+	plan.Redecide(reverted(pl.Changes, byID), layers)
 	j := attend(txs, plan, s.attention, judged)
 	for id, rs := range pl.Reasons {
 		j.reasons[id] = append(j.reasons[id], rs...)
@@ -235,7 +241,7 @@ func (r runner) run(ctx context.Context, s *session, out io.Writer) error {
 		}
 	}
 	err = r.deliver(ctx, out, report.Run{
-		RunID: runID, At: started, Changes: plan.Changes, Applied: decisions,
+		ReviewPage: config.ReviewURL, RunID: runID, At: started, Changes: plan.Changes, Applied: decisions,
 		Corrections: corrections, Amendments: amendments,
 		Undecided: plan.Undecided, Suggestions: suggestions,
 		RulesAdded: proposals, RulesAmended: revision.Amended, Threshold: threshold, ThresholdFound: found, Trials: trials,

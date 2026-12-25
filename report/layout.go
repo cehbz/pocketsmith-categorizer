@@ -10,6 +10,7 @@ import (
 type doc struct {
 	header string
 	notes  []string
+	review string // the review page's address, if any
 	groups []group
 }
 
@@ -88,6 +89,9 @@ func tabled(title string, t table) section {
 func (d doc) writeText(w io.Writer) error {
 	p := &printer{w: w}
 	p.f("%s\n", d.header)
+	if d.review != "" {
+		p.f("Review them: %s\n", d.review)
+	}
 	for _, n := range d.notes {
 		p.f("%s\n", n)
 	}

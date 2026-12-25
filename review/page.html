@@ -1,0 +1,100 @@
+{{- define "line" -}}
+<tr data-id="{{.ID}}" data-shown="{{.Shown}}"{{if not .Waiting}} class="done"{{end}}>
+<td>{{.Date}}</td>
+<td class="payee">{{.Payee}}<div class="muted">{{.Account}}{{with .Reasons}} · {{.}}{{end}}</div>{{with .Note}}<div class="note">{{.}}</div>{{end}}</td>
+<td class="amt{{if .Credit}} credit{{end}}">{{.Amount}}</td>
+<td>{{if .Category}}{{.Category}}{{else}}<span class="muted">no category</span>{{end}}</td>
+<td class="say">
+{{- if .Waiting}}
+{{- if .Category}}<button data-say="ok" class="ok">It's ok</button> <button data-say="wrong">Wrong</button>{{end}}
+{{- range .Likely}} <button data-say="category" data-category="{{.ID}}" class="pick">{{.Title}}</button>{{end}} <select></select>
+{{- end}}
+{{- if .Undo}} <button data-say="undo">Undo</button>{{end}}</td>
+</tr>
+{{- end -}}
+{{- define "lines" -}}
+<option value="">other…</option>{{range .Menu}}<option value="{{.ID}}">{{.Title}}</option>{{end}}
+<table>
+{{range .Lines}}{{template "line" .}}
+{{end}}</table>
+{{- end -}}
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Transactions to review</title>
+<style>
+body{font:14px -apple-system,Helvetica,Arial,sans-serif;color:#222;max-width:1100px;margin:24px auto;padding:0 16px}
+h1{font-size:18px}
+table{border-collapse:collapse;width:100%}
+td{padding:7px 12px 7px 0;vertical-align:top;border-bottom:1px solid #eee;white-space:nowrap}
+td.payee{white-space:normal;width:40%}
+td.amt{text-align:right;font-variant-numeric:tabular-nums}
+.credit{color:#1a7f37}
+.muted{color:#888;font-size:12px}
+.note{color:#b04a00;font-size:12px}
+td.say{white-space:normal;min-width:330px}
+button,select{font:inherit;font-size:13px;padding:2px 9px;margin:0 0 3px;border:1px solid #bbb;border-radius:5px;background:#fff}
+button.ok{border-color:#1a7f37;color:#1a7f37}
+button.pick{border-style:dashed}
+select{max-width:110px}
+tr.done td{color:#aaa}
+tr.busy{opacity:.4;pointer-events:none}
+</style></head><body>
+<h1>Reading PocketSmith…</h1>
+<table id="list"></table>
+<script>
+const list = document.getElementById('list'), title = document.querySelector('h1');
+let menu = [];
+const fill = row => row.querySelectorAll('select').forEach(s => { s.hidden = !menu.length; s.replaceChildren(...menu.map(o => o.cloneNode(true))); });
+const byID = id => list.querySelector(`tr[data-id="${id}"]`);
+async function read(path) {
+  const r = await fetch(path), text = await r.text();
+  if (!r.ok) throw new Error(text);
+  const t = document.createElement('template');
+  t.innerHTML = text;
+  return t.content;
+}
+(async () => {
+  try {
+    const now = await read('/lines');
+    list.append(...now.querySelectorAll('tr'));
+    list.querySelectorAll('tr').forEach(fill);
+    title.textContent = list.rows.length + ' transactions to review';
+    const later = await read('/lines?likely=1');
+    menu = [...later.querySelectorAll('option')].filter(o => !o.closest('tr'));
+    list.querySelectorAll('tr').forEach(fill);
+    later.querySelectorAll('tr').forEach(row => {
+      const shown = byID(row.dataset.id);
+      if (shown && !shown.classList.contains('said')) { fill(row); shown.replaceWith(row); }
+    });
+  } catch (e) { title.textContent = 'PocketSmith could not be read: ' + e.message; }
+})();
+async function say(row, what, category) {
+  row.classList.add('busy', 'said');
+  if (what === 'ok' || what === 'category') row.classList.add('done'); // shown at once, taken back if it fails
+  let note;
+  try {
+    const r = await fetch('/answer', {method: 'POST', body: new URLSearchParams({id: row.dataset.id, shown: row.dataset.shown, say: what, category: category || ''})});
+    const text = await r.text();
+    if (r.ok) {
+      const t = document.createElement('template');
+      t.innerHTML = text;
+      const next = t.content.querySelector('tr');
+      next.classList.add('said');
+      fill(next);
+      row.replaceWith(next);
+      return;
+    }
+    note = text;
+  } catch (e) { note = 'The page is not answering: ' + e.message; }
+  row.classList.remove('busy', 'done');
+  const d = document.createElement('div');
+  d.className = 'note';
+  d.textContent = note;
+  row.querySelector('.payee').append(d);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-say]');
+  if (b) say(b.closest('tr'), b.dataset.say, b.dataset.category);
+});
+document.addEventListener('change', e => { if (e.target.value) say(e.target.closest('tr'), 'category', e.target.value); });
+</script>
+</body></html>

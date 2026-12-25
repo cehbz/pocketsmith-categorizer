@@ -11,6 +11,7 @@ import (
 type page struct {
 	Title  string
 	Notes  []string
+	Review string
 	Groups []pageGroup
 }
 
@@ -57,7 +58,7 @@ func (d doc) writeHTML(w io.Writer) error { return pageTemplate.Execute(w, d.pag
 // page is d with each cell's classes: amounts right-aligned, credits green, the last column
 // wide, details muted.
 func (d doc) page() page {
-	p := page{Title: d.header, Notes: d.notes}
+	p := page{Title: d.header, Notes: d.notes, Review: d.review}
 	for _, g := range d.groups {
 		pg := pageGroup{Title: g.title, Needs: g.needs}
 		for _, s := range g.sections {
@@ -144,6 +145,9 @@ pre{background:#f6f6f6;padding:8px 10px;border-radius:4px;font-size:12px;margin:
 .box{background:#fff8f2;border:1px solid #f0d9c4;border-radius:6px;padding:4px 14px 10px;margin-bottom:10px}
 </style></head><body>
 <h1>{{.Title}}</h1>
+{{- with .Review}}
+<p class="note"><a href="{{.}}">Review the transactions</a></p>
+{{- end}}
 {{- range .Notes}}
 <p class="note">{{.}}</p>
 {{- end}}
