@@ -3,7 +3,9 @@ package attention
 
 import (
 	"math"
+	"slices"
 
+	"github.com/cehbz/pocketsmith-categorizer/evidence"
 	"github.com/cehbz/pocketsmith-categorizer/internal/day"
 	"github.com/cehbz/pocketsmith-categorizer/learn"
 	"github.com/cehbz/pocketsmith-categorizer/ledger"
@@ -27,6 +29,20 @@ const (
 	duplicateMin  = 20  // amounts at or below this are never duplicates
 )
 
+// Reason is a label saying why a transaction needs the user.
+type Reason string
+
+// Reasons are this package's, in the order the user is asked about them. Merchants' evidence and
+// trips have their own.
+var Reasons = []Reason{Undecided, NewPayee, Large, Duplicate, WeakCardMatch, MonthlyIncome, IncomeMismatch}
+
+// Renewable reports whether each run can judge r anew, from the transaction, its history and its
+// evidence. A trip placement and an income check are made once.
+func (r Reason) Renewable() bool {
+	_, ofEvidence := evidence.Phrase(string(r))
+	return ofEvidence || r != IncomeMismatch && slices.Contains(Reasons, r)
+}
+
 // Size is when an amount is large.
 type Size struct {
 	Absolute float64 // an amount at least this large always is
@@ -38,6 +54,7 @@ type Case struct {
 	Transaction ledger.Transaction
 	Category    ledger.CategoryID // its category after the run's decision
 	Undecided   bool              // it needs review and no layer decided it
+	Receipted   bool              // a receipt accounts for its amount
 }
 
 // History is the transactions reasons are judged against.
@@ -66,7 +83,7 @@ func (h *History) Reasons(c Case, size Size, income ledger.CategoryID) []string 
 	if h.newPayee(t) {
 		rs = append(rs, NewPayee)
 	}
-	if h.large(t, c.Category, size) {
+	if h.large(t, c.Category, size) && !(c.Receipted && math.Abs(t.Amount) < size.Absolute) {
 		rs = append(rs, Large)
 	}
 	if h.duplicate(t) {

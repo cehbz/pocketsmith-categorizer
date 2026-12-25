@@ -191,3 +191,20 @@ func TestAPaymentIsLargeAgainstItsRecipientsEarlierPayments(t *testing.T) {
 		t.Error("BOB SAMPLE's usual payment is large")
 	}
 }
+
+func TestAnAmountAReceiptAccountsForIsLargeOnlyAtTheAbsoluteLimit(t *testing.T) {
+	txs := append(spread("SHOP", 1, -1), tx(99, "2026-06-01", -100, "SHOP", 1))
+	charge := txs[len(txs)-1]
+	c := Case{Transaction: charge, Category: 1}
+	if !has(NewHistory(txs).Reasons(c, size, 0), Large) {
+		t.Fatal("the charge isn't large without a receipt")
+	}
+	c.Receipted = true
+	if has(NewHistory(txs).Reasons(c, size, 0), Large) {
+		t.Error("a charge its receipt accounts for is large")
+	}
+	c.Transaction.Amount = -size.Absolute
+	if !has(NewHistory(txs).Reasons(c, size, 0), Large) {
+		t.Error("a receipted charge at the absolute limit isn't large")
+	}
+}

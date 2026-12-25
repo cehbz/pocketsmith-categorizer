@@ -8,15 +8,18 @@ import (
 	"github.com/cehbz/pocketsmith-categorizer/attention"
 	"github.com/cehbz/pocketsmith-categorizer/categorize"
 	"github.com/cehbz/pocketsmith-categorizer/decide"
+	"github.com/cehbz/pocketsmith-categorizer/evidence"
 	"github.com/cehbz/pocketsmith-categorizer/ledger"
 	"github.com/cehbz/pocketsmith-categorizer/memo"
 )
 
-// judgement is what a run judged: reasons per transaction, the transactions judged, and the
-// income cycles checked.
+// judgement is what a run judged: reasons per transaction judged for the first time, the
+// transactions so judged, the reasons of each judged before and still in review, and the income
+// cycles checked.
 type judgement struct {
 	reasons map[int64][]string
 	judged  []int64
+	renewed map[int64][]string
 	cycles  []attention.Cycle
 }
 
@@ -26,9 +29,11 @@ func incomeKey(month time.Time) string { return "income " + month.Format("2006-0
 // attend checks the income cycles whose bills post from the start date's month on and that
 // weren't checked before, and judges the transactions not judged before, among those needing
 // review, those dated from the start date on and the credits of a mismatched cycle.
-// Categories are judged as the plan leaves them. A cycle with a credit corrected this run
+// One judged before that still needs review is judged anew, since its amount or its evidence may
+// have changed. Categories are judged as the plan leaves them, and sizes by whether a receipt
+// accounts for the amount. A cycle with a credit corrected this run
 // waits for the next run, since flags leave corrections alone.
-func attend(txs []ledger.Transaction, plan decide.Plan, set attention.Settings, seen *memo.Memo) judgement {
+func attend(txs []ledger.Transaction, plan decide.Plan, set attention.Settings, seen *memo.Memo, receipted map[int64]evidence.Receipt) judgement {
 	category := map[int64]ledger.CategoryID{}
 	for _, t := range txs {
 		category[t.ID] = t.State.Category
@@ -43,7 +48,7 @@ func attend(txs []ledger.Transaction, plan decide.Plan, set attention.Settings, 
 	for _, c := range plan.Corrections {
 		corrected[c.Charge] = true
 	}
-	j := judgement{reasons: map[int64][]string{}}
+	j := judgement{reasons: map[int64][]string{}, renewed: map[int64][]string{}}
 	mismatched := map[int64]bool{}
 	of := func(t ledger.Transaction) ledger.CategoryID { return category[t.ID] }
 	from := time.Date(set.Start.Year(), set.Start.Month(), 1, 0, 0, 0, 0, time.UTC)
@@ -60,12 +65,17 @@ func attend(txs []ledger.Transaction, plan decide.Plan, set attention.Settings, 
 	}
 	h := attention.NewHistory(txs)
 	for _, t := range txs {
-		if !corrected[t.ID] && !seen.Seen(judgedKey(t.ID)) && (t.State.NeedsReview || mismatched[t.ID] || !t.Date.Before(set.Start)) {
+		receipt, paid := receipted[t.ID]
+		c := attention.Case{Transaction: t, Category: category[t.ID], Undecided: undecided[t.ID], Receipted: paid && !receipt.Amountless()}
+		switch first := !seen.Seen(judgedKey(t.ID)); {
+		case corrected[t.ID]:
+		case first && (t.State.NeedsReview || mismatched[t.ID] || !t.Date.Before(set.Start)):
 			j.judged = append(j.judged, t.ID)
-			c := attention.Case{Transaction: t, Category: category[t.ID], Undecided: undecided[t.ID]}
 			if rs := h.Reasons(c, set.Size, set.Income.Category); len(rs) > 0 {
 				j.reasons[t.ID] = rs
 			}
+		case !first && t.State.NeedsReview:
+			j.renewed[t.ID] = h.Reasons(c, set.Size, set.Income.Category)
 		}
 		if mismatched[t.ID] {
 			j.reasons[t.ID] = append(j.reasons[t.ID], attention.IncomeMismatch)

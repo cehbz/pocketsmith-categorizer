@@ -44,12 +44,12 @@ func emptyMemo(t *testing.T) *memo.Memo {
 func TestAttendJudgesEachTransactionOnce(t *testing.T) {
 	txs := []ledger.Transaction{atx(1, "2026-03-05", -5, 0, "NEW SHOP", ledger.State{NeedsReview: true})}
 	seen := emptyMemo(t)
-	j := attend(txs, decide.Plan{Undecided: txs}, set, seen)
+	j := attend(txs, decide.Plan{Undecided: txs}, set, seen, nil)
 	if !slices.Equal(j.reasons[1], []string{attention.NewPayee, attention.Undecided}) || !slices.Equal(j.judged, []int64{1}) {
 		t.Fatalf("judgement = %+v", j)
 	}
 	remember(seen, j, nil)
-	if j := attend(txs, decide.Plan{Undecided: txs}, set, seen); len(j.reasons) != 0 || len(j.judged) != 0 {
+	if j := attend(txs, decide.Plan{Undecided: txs}, set, seen, nil); len(j.reasons) != 0 || len(j.judged) != 0 {
 		t.Errorf("second judgement = %+v, want none", j)
 	}
 }
@@ -60,7 +60,7 @@ func TestAttendJudgesOldTransactionsOnlyWhenTheyNeedReview(t *testing.T) {
 		atx(2, "2026-02-27", -5, 0, "WAITING SHOP", ledger.State{NeedsReview: true}),
 		atx(3, "2026-03-01", -5, 0, "NEW SHOP", ledger.State{Category: 4}),
 	}
-	j := attend(txs, decide.Plan{}, set, emptyMemo(t))
+	j := attend(txs, decide.Plan{}, set, emptyMemo(t), nil)
 	if !slices.Equal(j.judged, []int64{2, 3}) {
 		t.Errorf("judged = %v, want 2 3", j.judged)
 	}
@@ -69,7 +69,7 @@ func TestAttendJudgesOldTransactionsOnlyWhenTheyNeedReview(t *testing.T) {
 func TestAttendJudgesTheDecidedCategory(t *testing.T) {
 	credit := atx(1, "2026-03-09", 6000, 9000, "TRANSFER", ledger.State{NeedsReview: true})
 	plan := decide.Plan{Changes: []categorize.Change{{Charge: 1, Before: credit.State, After: ledger.State{Category: 1, Labels: []string{"auto-rule"}}}}}
-	j := attend([]ledger.Transaction{credit}, plan, set, emptyMemo(t))
+	j := attend([]ledger.Transaction{credit}, plan, set, emptyMemo(t), nil)
 	if !slices.Contains(j.reasons[1], attention.MonthlyIncome) || slices.Contains(j.reasons[1], attention.Undecided) {
 		t.Errorf("reasons = %v", j.reasons[1])
 	}
@@ -90,19 +90,19 @@ func TestAttendFlagsAMismatchedCycleTheUserCleared(t *testing.T) {
 	for _, id := range []int64{1, 2, 3, 4} {
 		seen.Add(judgedKey(id))
 	}
-	j := attend(mismatched(), decide.Plan{}, set, seen)
+	j := attend(mismatched(), decide.Plan{}, set, seen, nil)
 	if !slices.Equal(j.reasons[2], []string{attention.IncomeMismatch}) || len(j.cycles) != 1 {
 		t.Errorf("judgement = %+v", j)
 	}
 	remember(seen, j, nil)
-	if j := attend(mismatched(), decide.Plan{}, set, seen); len(j.cycles) != 0 {
+	if j := attend(mismatched(), decide.Plan{}, set, seen, nil); len(j.cycles) != 0 {
 		t.Errorf("a checked cycle was checked again: %+v", j.cycles)
 	}
 }
 
 func TestAttendRetriesACycleWithoutItsBill(t *testing.T) {
 	seen := emptyMemo(t)
-	j := attend(mismatched()[:2], decide.Plan{}, set, seen)
+	j := attend(mismatched()[:2], decide.Plan{}, set, seen, nil)
 	remember(seen, j, nil)
 	if len(j.cycles) != 1 || j.cycles[0].Ready || seen.Seen(incomeKey(j.cycles[0].Month)) {
 		t.Errorf("cycles = %+v; an unready cycle was remembered", j.cycles)
@@ -131,7 +131,7 @@ func TestAttendSkipsACycleWithACorrectedCredit(t *testing.T) {
 		seen.Add(judgedKey(id))
 	}
 	plan := decide.Plan{Corrections: []categorize.Change{{Charge: 2}}}
-	j := attend(mismatched(), plan, set, seen)
+	j := attend(mismatched(), plan, set, seen, nil)
 	if len(j.cycles) != 0 || len(j.reasons[2]) != 0 {
 		t.Errorf("judgement = %+v, want the cycle skipped", j)
 	}
@@ -141,14 +141,14 @@ func TestAttendJudgesTheCreditsAMismatchFlags(t *testing.T) {
 	late := set
 	late.Start = mustParse("2026-03-10")
 	seen := emptyMemo(t)
-	j := attend(mismatched(), decide.Plan{}, late, seen)
+	j := attend(mismatched(), decide.Plan{}, late, seen, nil)
 	if !slices.Contains(j.judged, 2) || !slices.Contains(j.reasons[2], attention.MonthlyIncome) || !slices.Contains(j.reasons[2], attention.IncomeMismatch) {
 		t.Fatalf("judgement = %+v, want the flagged credit judged", j)
 	}
 	remember(seen, j, nil)
 	flagged := mismatched()
 	flagged[1].State.NeedsReview = true
-	if j := attend(flagged, decide.Plan{}, late, seen); len(j.reasons) != 0 || len(j.judged) != 0 {
+	if j := attend(flagged, decide.Plan{}, late, seen, nil); len(j.reasons) != 0 || len(j.judged) != 0 {
 		t.Errorf("second judgement = %+v, want none", j)
 	}
 }
@@ -156,7 +156,7 @@ func TestAttendJudgesTheCreditsAMismatchFlags(t *testing.T) {
 func TestAttendLeavesCyclesBilledBeforeTheStartMonth(t *testing.T) {
 	late := set
 	late.Start = mustParse("2026-04-01")
-	if j := attend(mismatched(), decide.Plan{}, late, emptyMemo(t)); len(j.cycles) != 0 {
+	if j := attend(mismatched(), decide.Plan{}, late, emptyMemo(t), nil); len(j.cycles) != 0 {
 		t.Errorf("cycles = %+v, want none before April", j.cycles)
 	}
 }

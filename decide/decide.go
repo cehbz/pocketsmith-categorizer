@@ -48,6 +48,7 @@ type Plan struct {
 	Undecided   []ledger.Transaction // needing review, no layer decided
 	Flags       []categorize.Change  // transactions put in review without a decision change
 	Suggestions []Suggestion         // the user's transactions a layer disagrees with
+	tentative   map[int64]bool       // decided tentatively, so in review whatever the reasons
 }
 
 // Make plans a run over txs. set holds the change the journal last recorded for each
@@ -63,6 +64,12 @@ func Make(txs []ledger.Transaction, layers []Layer, set map[int64]categorize.Cha
 			continue
 		}
 		d, decided := first(layers, t)
+		if decided && d.Tentative {
+			if p.tentative == nil {
+				p.tentative = map[int64]bool{}
+			}
+			p.tentative[t.ID] = true
+		}
 		inScope := t.State.NeedsReview || owned && !t.Date.Before(since)
 		switch {
 		case inScope && decided:
@@ -130,6 +137,41 @@ func (p *Plan) Flag(txs map[int64]ledger.Transaction, reasons map[int64][]string
 	}
 }
 
+// Renew gives each transaction in reasons, all in review already, those reasons in place of the
+// ones it carries that renewable names. One left without any reason leaves review, unless its
+// decision is tentative. Corrections are left as they are.
+func (p *Plan) Renew(txs map[int64]ledger.Transaction, reasons map[int64][]string, renewable func(label string) bool) {
+	at := map[int64]int{}
+	for i, c := range p.Changes {
+		at[c.Charge] = i
+	}
+	for _, id := range slices.Sorted(maps.Keys(reasons)) {
+		if slices.ContainsFunc(p.Corrections, func(c categorize.Change) bool { return c.Charge == id }) {
+			continue
+		}
+		before := txs[id].State
+		s := before
+		i, planned := at[id]
+		if planned {
+			s = p.Changes[i].After
+		}
+		stale := func(l string) bool { return renewable(l) && !slices.Contains(reasons[id], l) }
+		after := s
+		after.Labels = slices.DeleteFunc(slices.Clone(s.Labels), stale)
+		if len(reasons[id]) > 0 {
+			after = flagged(after, reasons[id])
+		} else if len(after.Labels) < len(s.Labels) {
+			after.NeedsReview = s.NeedsReview && (p.tentative[id] || after.Flagged())
+		}
+		if planned {
+			p.Changes[i].After = after
+		} else if !after.Equal(before) {
+			p.Flags = append(p.Flags, categorize.Change{Charge: id, Before: before, After: after})
+		}
+	}
+	p.Changes = slices.DeleteFunc(p.Changes, func(c categorize.Change) bool { return c.After.Equal(c.Before) })
+}
+
 // flagged is s in review with the reasons' labels added.
 func flagged(s ledger.State, reasons []string) ledger.State {
 	labels := slices.Clone(s.Labels)
@@ -181,6 +223,12 @@ func (p *Plan) Redecide(reverted []ledger.Transaction, layers []Layer) {
 	at := map[int64]int{}
 	for i, c := range p.Changes {
 		at[c.Charge] = i
+	}
+	for id := range again.tentative {
+		if p.tentative == nil {
+			p.tentative = map[int64]bool{}
+		}
+		p.tentative[id] = true
 	}
 	decided := map[int64]bool{}
 	for _, c := range again.Changes {

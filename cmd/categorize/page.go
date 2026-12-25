@@ -15,6 +15,8 @@ import (
 	"github.com/cehbz/pocketsmith-categorizer/pocketsmith"
 	"github.com/cehbz/pocketsmith-categorizer/retry"
 	"github.com/cehbz/pocketsmith-categorizer/review"
+	"github.com/cehbz/pocketsmith-categorizer/tripfile"
+	"github.com/cehbz/pocketsmith-categorizer/trips"
 )
 
 // pageCmd serves the review page to this machine until it is stopped.
@@ -46,7 +48,11 @@ func pageCmd(ctx context.Context, args []string) error {
 	p := &review.Page{
 		Ledger:  &pocketsmith.Ledger{API: &api.Client{BaseURL: api.DefaultBaseURL, Key: key, HTTP: retry.Client(30 * time.Second)}},
 		Answers: config.AnswersPath(home),
-		Now:     time.Now,
+		Trips: func() (trips.List, error) {
+			list, _, err := tripfile.File{List: config.TripsPath(home), Written: config.WrittenTripsPath(home)}.Load()
+			return list, err
+		},
+		Now: time.Now,
 	}
 	p.Read() // it takes about a minute, so before the page is first opened
 	return http.Serve(l, p)

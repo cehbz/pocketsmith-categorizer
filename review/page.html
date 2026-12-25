@@ -1,7 +1,7 @@
 {{- define "line" -}}
 <tr data-id="{{.ID}}" data-shown="{{.Shown}}"{{if not .Waiting}} class="done"{{end}}>
 <td>{{.Date}}</td>
-<td class="payee">{{.Payee}}<div class="muted">{{.Account}}{{with .Reasons}} · {{.}}{{end}}</div>{{with .Note}}<div class="note">{{.}}</div>{{end}}</td>
+<td class="payee">{{.Payee}}<div class="muted">{{.Account}}</div>{{range .Questions}}<div class="asks">{{.}}</div>{{end}}{{with .Note}}<div class="note">{{.}}</div>{{end}}</td>
 <td class="amt{{if .Credit}} credit{{end}}">{{.Amount}}</td>
 <td>{{if .Category}}{{.Category}}{{else}}<span class="muted">no category</span>{{end}}</td>
 <td class="say">
@@ -29,6 +29,7 @@ td.payee{white-space:normal;width:40%}
 td.amt{text-align:right;font-variant-numeric:tabular-nums}
 .credit{color:#1a7f37}
 .muted{color:#888;font-size:12px}
+.asks{font-size:13px}
 .note{color:#b04a00;font-size:12px}
 td.say{white-space:normal;min-width:330px}
 button,select{font:inherit;font-size:13px;padding:2px 9px;margin:0 0 3px;border:1px solid #bbb;border-radius:5px;background:#fff}

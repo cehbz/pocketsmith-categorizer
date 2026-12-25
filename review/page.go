@@ -18,6 +18,7 @@ import (
 
 	"github.com/cehbz/pocketsmith-categorizer/ledger"
 	"github.com/cehbz/pocketsmith-categorizer/report"
+	"github.com/cehbz/pocketsmith-categorizer/trips"
 )
 
 const (
@@ -37,7 +38,8 @@ type Ledger interface {
 // Page serves the transactions waiting for review and carries out the user's answers.
 type Page struct {
 	Ledger  Ledger
-	Answers string // the file the answers to transactions still in review are kept in
+	Answers string                     // the file the answers to transactions still in review are kept in
+	Trips   func() (trips.List, error) // the user's trips, which the questions name
 	Now     func() time.Time
 
 	mu     sync.Mutex            // guards what follows and the answers' file, never held while the ledger is asked
@@ -206,6 +208,10 @@ func (p *Page) lines(ctx context.Context, b *bytes.Buffer, likely bool) error {
 	if err != nil {
 		return err
 	}
+	list, err := p.Trips()
+	if err != nil {
+		return err
+	}
 	if !likely { // the page was just opened
 		p.listed, p.before = map[int64]Transaction{}, map[int64]Transaction{}
 	}
@@ -219,7 +225,7 @@ func (p *Page) lines(ctx context.Context, b *bytes.Buffer, likely bool) error {
 		}
 		tx := Transaction{Transaction: t, Said: said[t.ID]}
 		p.listed[t.ID] = tx
-		view.Lines = append(view.Lines, p.line(k, tx, ""))
+		view.Lines = append(view.Lines, p.line(k, list, tx, ""))
 	}
 	return pageTemplate.ExecuteTemplate(b, "lines", view)
 }
@@ -310,22 +316,16 @@ type line struct {
 	ID                                     int64
 	Date, Payee, Account, Amount, Category string
 	Shown                                  ledger.CategoryID
-	Reasons, Note                          string
+	Note                                   string
+	Questions                              []string // none until a run has judged it
 	Likely                                 []ledger.Category
 	Waiting, Undo, Credit                  bool
 }
 
-func (p *Page) line(k *past, t Transaction, note string) line {
+func (p *Page) line(k *past, list trips.List, t Transaction, note string) line {
 	l := line{ID: t.ID, Date: t.Date.Format("Jan 2"), Payee: t.Payee, Account: t.Account.Name, Amount: report.Amount(t.Amount), Credit: t.Amount > 0,
-		Category: k.titles[t.State.Category], Shown: t.State.Category, Note: note, Waiting: t.State.NeedsReview}
+		Category: k.titles[t.State.Category], Shown: t.State.Category, Note: note, Waiting: t.State.NeedsReview, Questions: t.Questions(list.Named)}
 	_, l.Undo = p.before[t.ID]
-	var reasons []string
-	for _, label := range t.State.Labels {
-		if ledger.IsAttentionLabel(label) {
-			reasons = append(reasons, report.Phrase(label))
-		}
-	}
-	l.Reasons = strings.Join(reasons, ", ")
 	for _, c := range k.history.Likely(t) {
 		if title := k.titles[c]; title != "" && len(l.Likely) < offered {
 			l.Likely = append(l.Likely, ledger.Category{ID: c, Title: title})
@@ -335,5 +335,9 @@ func (p *Page) line(k *past, t Transaction, note string) line {
 }
 
 func (p *Page) write(b *bytes.Buffer, k *past, t Transaction, note string) error {
-	return pageTemplate.ExecuteTemplate(b, "line", p.line(k, t, note))
+	list, err := p.Trips()
+	if err != nil {
+		return err
+	}
+	return pageTemplate.ExecuteTemplate(b, "line", p.line(k, list, t, note))
 }

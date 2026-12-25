@@ -164,14 +164,14 @@ func (r runner) run(ctx context.Context, s *session, out io.Writer) error {
 		return err
 	}
 	for i, t := range tr.txs {
-		tr.txs[i].Receipt = ex.receipted[t.ID]
+		tr.txs[i].Receipt = ex.receipted[t.ID].At
 	}
 	hints := list.Hints(tr.inferred, written)
 	list, listing := list.Update(trips.Trips(tr.inferred), written)
 	pl := trips.Placer{Settings: s.trips, List: list, Written: written, Seen: placed.Seen, Origins: origins, Last: last, Corrected: corrected(plan), From: start, Calendar: tr.calendar, Paid: ex.paid}.Place(tr.txs)
 	plan.Place(pl.Changes)
 	plan.Redecide(reverted(pl.Changes, byID), layers)
-	j := attend(txs, plan, s.attention, judged)
+	j := attend(txs, plan, s.attention, judged, ex.receipted)
 	for id, rs := range pl.Reasons {
 		j.reasons[id] = append(j.reasons[id], rs...)
 	}
@@ -179,15 +179,22 @@ func (r runner) run(ctx context.Context, s *session, out io.Writer) error {
 	for _, t := range tr.txs {
 		weak[t.ID] = t.Details.Weak
 	}
-	for _, id := range j.judged { // what the evidence can't explain needs the user once
-		if rs := ex.reasons[id]; len(rs) > 0 {
+	unexplained := func(id int64) []string { // what the evidence can't explain needs the user
+		if weak[id] {
+			return append(slices.Clone(ex.reasons[id]), attention.WeakCardMatch)
+		}
+		return ex.reasons[id]
+	}
+	for _, id := range j.judged {
+		if rs := unexplained(id); len(rs) > 0 {
 			j.reasons[id] = append(j.reasons[id], rs...)
 		}
-		if weak[id] {
-			j.reasons[id] = append(j.reasons[id], attention.WeakCardMatch)
-		}
+	}
+	for id := range j.renewed {
+		j.renewed[id] = append(j.renewed[id], unexplained(id)...)
 	}
 	plan.Flag(byID, j.reasons)
+	plan.Renew(byID, j.renewed, func(label string) bool { return attention.Reason(label).Renewable() })
 	inheritSources(plan.Flags, last)
 
 	var suggestions []decide.Suggestion

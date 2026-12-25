@@ -4,6 +4,7 @@ package review
 
 import (
 	"cmp"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -11,10 +12,14 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
+	"github.com/cehbz/pocketsmith-categorizer/attention"
 	"github.com/cehbz/pocketsmith-categorizer/decide"
+	"github.com/cehbz/pocketsmith-categorizer/evidence"
 	"github.com/cehbz/pocketsmith-categorizer/learn"
 	"github.com/cehbz/pocketsmith-categorizer/ledger"
+	"github.com/cehbz/pocketsmith-categorizer/trips"
 )
 
 // ErrNoCategory is an "it's ok" to a transaction without a category.
@@ -40,6 +45,51 @@ func (t Transaction) ItsOK() (ledger.State, error) {
 	}
 	return t.Categorize(t.State.Category), nil
 }
+
+// Questions are what the transaction's reasons for review ask the user; onTrip reports whether a
+// label names one of the user's trips.
+func (t Transaction) Questions(onTrip func(label string) bool) []string {
+	var qs []string
+	missing := false // the evidence that would have decided it
+	for _, l := range t.State.Labels {
+		if p, ok := evidence.Phrase(l); ok {
+			qs, missing = append(qs, strings.ReplaceAll(asks["no evidence"], "{evidence}", p)), true
+		}
+	}
+	for _, r := range attention.Reasons {
+		if t.State.HasLabel(string(r)) && !(missing && r == attention.Undecided) {
+			qs = append(qs, asks[string(r)])
+		}
+	}
+	placed, unsure := t.State.HasLabel(trips.Placed), t.State.HasLabel(trips.Unsure)
+	i := slices.IndexFunc(t.State.Labels, onTrip)
+	switch {
+	case placed && t.State.HasLabel(trips.Booking):
+		qs = append(qs, asks["booking"])
+	case unsure && i >= 0:
+		qs = append(qs, strings.ReplaceAll(asks["on a trip in doubt"], "{trip}", t.State.Labels[i]))
+	case unsure:
+		qs = append(qs, asks["at home in doubt"])
+	case placed && i >= 0:
+		qs = append(qs, strings.ReplaceAll(asks["on a trip"], "{trip}", t.State.Labels[i]))
+	}
+	return qs
+}
+
+//go:embed questions.md
+var questionsFile string
+
+// asks is the question for each reason, from questions.md.
+var asks = func() map[string]string {
+	m := map[string]string{}
+	for line := range strings.Lines(questionsFile) {
+		if item, ok := strings.CutPrefix(line, "- "); ok {
+			reason, question, _ := strings.Cut(strings.TrimSpace(item), ": ")
+			m[reason] = question
+		}
+	}
+	return m
+}()
 
 // Categorize gives the transaction the user's category: it leaves review. Its labels are those the
 // user changing it in PocketSmith would leave, the categorizer's included, by which the next run

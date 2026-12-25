@@ -12,7 +12,10 @@ import (
 	"time"
 
 	"github.com/cehbz/pocketsmith-categorizer/ledger"
+	"github.com/cehbz/pocketsmith-categorizer/trips"
 )
+
+func noTrips() (trips.List, error) { return nil, nil }
 
 // memory is a ledger in memory.
 type memory map[int64]ledger.Transaction
@@ -32,7 +35,7 @@ func (s slow) Transactions(ctx context.Context, first, last time.Time, needsRevi
 
 func TestTheListComesBeforeTheHistoryItsLikelyCategoriesNeed(t *testing.T) {
 	m := slow{memory{1: filed("RIDES CO", transport), 7: waiting("RIDES CO", eatingOut).Transaction}, make(chan struct{})}
-	p := &Page{Ledger: m, Answers: filepath.Join(t.TempDir(), "answers.json"), Now: time.Now}
+	p := &Page{Ledger: m, Answers: filepath.Join(t.TempDir(), "answers.json"), Trips: noTrips, Now: time.Now}
 	get := func(path string) string {
 		return ask(t, p, httptest.NewRequest("GET", "http://localhost:8791"+path, nil), http.StatusOK)
 	}
@@ -80,9 +83,9 @@ func (m memory) Update(_ context.Context, id int64, s ledger.State) error {
 func opened(t *testing.T) (*Page, memory) {
 	t.Helper()
 	m := memory{1: filed("RIDES CO", transport), 7: waiting("RIDES CO", eatingOut, "attention-large").Transaction}
-	p := &Page{Ledger: m, Answers: filepath.Join(t.TempDir(), "answers.json"), Now: func() time.Time { return time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC) }}
+	p := &Page{Ledger: m, Answers: filepath.Join(t.TempDir(), "answers.json"), Trips: noTrips, Now: func() time.Time { return time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC) }}
 	ask(t, p, httptest.NewRequest("GET", "http://localhost:8791/", nil), http.StatusOK)
-	if body := ask(t, p, httptest.NewRequest("GET", "http://localhost:8791/lines", nil), http.StatusOK); !strings.Contains(body, "larger than usual") || !strings.Contains(body, "Eating Out") {
+	if body := ask(t, p, httptest.NewRequest("GET", "http://localhost:8791/lines", nil), http.StatusOK); !strings.Contains(body, "Is the amount right?") || !strings.Contains(body, "Eating Out") {
 		t.Fatalf("lines = %s", body)
 	}
 	ask(t, p, httptest.NewRequest("GET", "http://localhost:8791/lines?likely=1", nil), http.StatusOK) // the history is read, so m is the test's alone

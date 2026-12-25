@@ -7,7 +7,7 @@
 - [1 sm, rated 2026-12-25] Give the categorizer its own OAuth client registration; it reuses pkm watcher's for now.
   - The token file is `calendar-token.json`, though it serves Gmail too.
 - [2 sm, rated 2026-12-23, blocked: only if failures continue] If Frankfurter keeps failing, replace it with Yahoo's `THB=X` chart (the user's pick): its daily closes fit the card charges as well as ECB's (`research.md`). Its bars are stamped at London midnight, so a bar's date is taken in Europe/London.
-- [2 med, rated 2026-12-23] Grab and Patreon can include widely varying amounts under a single payee, which can trigger `attention-large`; consider adding more context to disambiguate.
+- [2 med, rated 2026-12-23] A payee without receipts, such as Patreon, can charge widely varying amounts, which can trigger `attention-large`: the limit, one standard deviation, flags about one charge in six. Raise it or judge such a payee by more than its name.
 - [2 med, rated 2026-12-23] Unattended secrets through a 1Password service account: a vault holding only the categorizer's secrets, the token in the Keychain, `op` reading without a prompt. Owner-only files hold them now. Plan eligibility for service accounts is unverified.
 - [2 sm, rated 2026-12-23] Rename the Big category and its subcategories to Trips, with the config's `[trips.big]` table, so nothing reads `trips.trips`.
 - [3 sm, rated 2026-12-23] Rename "place" and "placement", for what the trips layer does to a charge, to "add to a trip" and "remove from a trip" in `DESIGN.md`, the code and `placed.json`, since "place" already means where a charge was made in person.

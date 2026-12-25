@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/cehbz/pocketsmith-categorizer/attention"
 	"github.com/cehbz/pocketsmith-categorizer/categorize"
 	"github.com/cehbz/pocketsmith-categorizer/decide"
 	"github.com/cehbz/pocketsmith-categorizer/ledger"
@@ -88,5 +89,39 @@ func TestARunNeverGivesBackACategoryCalledWrong(t *testing.T) {
 	p := decide.Make([]ledger.Transaction{rejected, other}, []decide.Layer{a.Layer(always(eatingOut))}, map[int64]categorize.Change{}, time.Time{})
 	if len(p.Undecided) != 1 || p.Undecided[0].ID != 7 || len(p.Changes) != 1 || p.Changes[0].Charge != 8 {
 		t.Errorf("undecided %v, changes %v, want 7 undecided and 8 decided", p.Undecided, p.Changes)
+	}
+}
+
+func TestATransactionAsksWhatItsReasonsNeedToKnow(t *testing.T) {
+	onTrip := func(l string) bool { return l == "Island trip" }
+	for _, c := range []struct {
+		labels []string
+		want   []string
+	}{
+		{[]string{"attention-undecided", "attention-no-grab-receipt"}, []string{"What was this? There is no Grab receipt to say."}},
+		{[]string{"attention-undecided"}, []string{"What was this? The category is PocketSmith's guess."}},
+		{[]string{"auto-rule", "attention-large"}, []string{"Is the amount right? It is more than usual."}},
+		{[]string{"auto-trip", "holiday", "Island trip", "attention-trip", "attention-trip-unsure"}, []string{"Was this for Island trip, or at home?"}},
+		{[]string{"auto-trip", "Island trip", "attention-trip"}, []string{"Was this for Island trip?"}},
+		{[]string{"grab-auto", "attention-trip-unsure"}, []string{"Was this at home, or on a trip?"}},
+		{[]string{"auto-trip", "trip-booking", "attention-trip"}, []string{"Which trip is this booking for?"}},
+		{[]string{"attention-new-payee", "attention-duplicate"}, []string{"Do you know this payee? It is new.", "Were you charged twice? The same amount was charged within three days."}},
+		{[]string{"holiday"}, nil},
+	} {
+		if got := waiting("RIDES CO", transport, c.labels...).Questions(onTrip); !slices.Equal(got, c.want) {
+			t.Errorf("%v asks %q, want %q", c.labels, got, c.want)
+		}
+	}
+}
+
+func TestEveryReasonAsksAQuestion(t *testing.T) {
+	asked := []string{"no evidence", "booking", "on a trip", "on a trip in doubt", "at home in doubt"}
+	for _, r := range attention.Reasons {
+		asked = append(asked, string(r))
+	}
+	for _, r := range asked {
+		if asks[r] == "" {
+			t.Errorf("questions.md has no question for %q", r)
+		}
 	}
 }
