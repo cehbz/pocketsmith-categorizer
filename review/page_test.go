@@ -202,3 +202,12 @@ func TestATransactionAwaitingItsReceiptIsntShown(t *testing.T) {
 		t.Errorf("the lines are %s, want only the shop's", body)
 	}
 }
+
+func TestThePageCountsWhatItWouldShow(t *testing.T) {
+	w := waiting("RIDES CO", eatingOut).Transaction
+	w.State.Labels = []string{evidence.AwaitingReceipt("rides")}
+	p := &Page{Ledger: memory{1: filed("CORNER SHOP", eatingOut), 7: w, 8: waiting("CORNER SHOP", eatingOut).Transaction, 9: waiting("BAKERY", eatingOut).Transaction}, Now: time.Now}
+	if got := ask(t, p, httptest.NewRequest("GET", "http://localhost:8791/count", nil), http.StatusOK); got != "2" {
+		t.Errorf("the count is %q, want 2", got)
+	}
+}

@@ -82,6 +82,11 @@ func (p *Page) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		err = pageTemplate.Execute(&b, nil)
 	case "GET /lines":
 		err = p.lines(r.Context(), &b, r.FormValue("likely") != "")
+	case "GET /count":
+		var txs []ledger.Transaction
+		if txs, err = p.waiting(r.Context()); err == nil {
+			fmt.Fprint(&b, len(txs))
+		}
 	case "POST /answer":
 		if r.Header.Get("Origin") != "http://"+r.Host {
 			http.Error(w, "only the page itself can answer", http.StatusForbidden)
@@ -189,6 +194,13 @@ func titles(cats []ledger.Category) map[ledger.CategoryID]string {
 	return m
 }
 
+// waiting are the transactions waiting for the user, less those whose receipt may yet say what
+// they were.
+func (p *Page) waiting(ctx context.Context) ([]ledger.Transaction, error) {
+	txs, err := p.Ledger.Transactions(ctx, time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC), tomorrow(p.Now()), true)
+	return slices.DeleteFunc(txs, func(t ledger.Transaction) bool { return t.State.HasLabelLike(evidence.Awaiting) }), err
+}
+
 // lines writes the transactions waiting for review as the ledger is now, with their likely
 // categories and the menu of all when likely, else at once with neither.
 func (p *Page) lines(ctx context.Context, b *bytes.Buffer, likely bool) error {
@@ -200,7 +212,7 @@ func (p *Page) lines(ctx context.Context, b *bytes.Buffer, likely bool) error {
 	if err != nil {
 		return err
 	}
-	txs, err := p.Ledger.Transactions(ctx, time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC), tomorrow(p.Now()), true)
+	txs, err := p.waiting(ctx)
 	if err != nil {
 		return err
 	}
@@ -223,9 +235,6 @@ func (p *Page) lines(ctx context.Context, b *bytes.Buffer, likely bool) error {
 		Menu  []ledger.Category
 	}{Menu: k.menu}
 	for _, t := range txs {
-		if t.State.HasLabelLike(evidence.Awaiting) {
-			continue // its receipt may yet say what it was
-		}
 		if was, shown := p.listed[t.ID]; likely && !(shown && was.State.Equal(t.State)) {
 			continue // answered since, or new: the line shown stands
 		}

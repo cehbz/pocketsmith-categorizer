@@ -1,5 +1,6 @@
 # TODO
 
+- [5 med, rated 2026-12-25] Say when an expected deposit hasn't arrived. Every deposit of $500 or more is flagged, partly so the user sees that the expected ones came, but one that never comes is nowhere to be seen, and a month without any income isn't checked as an income cycle.
 - [5 sm, rated 2026-12-25] Give the review page a Check button: the transaction isn't routine and needs something from the user, so it becomes an item in the morning brief.
 - [3 sm, rated 2026-12-25] Give the review page a Later button: the transaction isn't shown for a week.
 - [3 med, rated 2026-12-25] Have Claude guess the category of a payee with no history, from the user's mail and calendar.
