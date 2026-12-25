@@ -126,6 +126,7 @@ type Merchant struct {
 	Start      time.Time                  // the first day its receipts reach the user's mail
 	Categories map[Kind]ledger.CategoryID // the category of each kind of part
 	StayHome   bool                       // its charges are never trip spending
+	Wait       int                        // days a charge waits for its receipt before it needs the user
 }
 
 // Title is a merchant's name as reports show it: lazada is Lazada.
@@ -177,6 +178,14 @@ func (r Receipt) Bills() bool {
 
 // NoReceipt is the label of a charge of the merchant named name that no receipt explains.
 func NoReceipt(name string) string { return "attention-no-" + name + "-receipt" }
+
+// AwaitingReceipt is the label of a charge of the merchant named name whose receipt may yet come.
+func AwaitingReceipt(name string) string { return "awaiting-" + name + "-receipt" }
+
+// Awaiting reports whether label is an AwaitingReceipt one.
+func Awaiting(label string) bool {
+	return strings.HasPrefix(label, "awaiting-") && strings.HasSuffix(label, "-receipt")
+}
 
 // NoPurchase is the label of a credit of the merchant named name with no purchase to refund.
 func NoPurchase(name string) string { return "attention-no-" + name + "-purchase" }

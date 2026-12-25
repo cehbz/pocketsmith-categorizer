@@ -35,6 +35,7 @@ func (l receiptLayer) Decide(t ledger.Transaction) (decide.Decision, bool) {
 type explained struct {
 	layer     receiptLayer
 	reasons   map[int64][]string         // why the charges and credits the evidence can't explain need the user
+	awaiting  map[int64]string           // by charge without a receipt that may yet come, the label saying so
 	receipted map[int64]evidence.Receipt // by charge, the receipt it paid
 	paid      map[int64]int64            // by refunding credit, the charge that paid the part it refunds
 	receipts  report.Receipts            // the messages that couldn't be read and the receipts no charge paid
@@ -44,10 +45,11 @@ type explained struct {
 // evidence in ev, fetching rates only when there are receipts; unreadable are the reads of
 // messages that couldn't be read. A charge a receipt paid takes the category of the receipt's
 // kind. A credit takes the category of the charge that paid the part it refunds: the charge's
-// own when the user categorized it, else the part's kind's. A charge with no receipt and a
+// own when the user categorized it, else the part's kind's. A charge with no receipt awaits it
+// for the merchant's wait. One it never came for and a
 // credit with no part to refund need the user; one the evidence explains later sheds that label.
 func explain(ctx context.Context, s *session, ev evidence.Evidence, unreadable []evidence.Read, txs []ledger.Transaction, start time.Time) (explained, error) {
-	ex := explained{layer: receiptLayer{decided: map[int64]decide.Decision{}}, reasons: map[int64][]string{}, receipted: map[int64]evidence.Receipt{}, paid: map[int64]int64{}}
+	ex := explained{layer: receiptLayer{decided: map[int64]decide.Decision{}}, reasons: map[int64][]string{}, awaiting: map[int64]string{}, receipted: map[int64]evidence.Receipt{}, paid: map[int64]int64{}}
 	for _, u := range unreadable {
 		ex.receipts.Unreadable = append(ex.receipts.Unreadable, report.Unreadable{ID: u.ID, Merchant: u.Merchant, Received: u.Received.In(s.loc), Why: u.Unreadable})
 	}
@@ -94,6 +96,10 @@ func explain(ctx context.Context, s *session, ev evidence.Evidence, unreadable [
 			ex.layer.decided[r.Credit.ID] = d
 		}
 		for _, c := range mt.Unexplained {
+			if day.Between(c.Date, s.today) < m.Wait {
+				ex.awaiting[c.ID] = evidence.AwaitingReceipt(m.Name)
+				continue
+			}
 			ex.reasons[c.ID] = append(ex.reasons[c.ID], evidence.NoReceipt(m.Name))
 		}
 		for _, c := range mt.Unrefunded {

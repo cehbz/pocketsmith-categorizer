@@ -551,3 +551,13 @@ func TestReportsDirIsUnderTheStateDirectory(t *testing.T) {
 		t.Errorf("ReportsDir = %q", got)
 	}
 }
+
+func TestAMerchantsChargesWaitForTheirReceiptsAsConfigured(t *testing.T) {
+	c, err := Load(write(t, "config.toml", strings.Replace(full, "[merchants.grab]", "[merchants.grab]\nwait_days = 14", 1), 0o600))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := c.Merchant(sells, merchantCats); err != nil || got.Wait != 14 {
+		t.Errorf("Merchant = %+v, %v; want a 14-day wait", got, err)
+	}
+}

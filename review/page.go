@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/cehbz/pocketsmith-categorizer/evidence"
 	"github.com/cehbz/pocketsmith-categorizer/ledger"
 	"github.com/cehbz/pocketsmith-categorizer/report"
 	"github.com/cehbz/pocketsmith-categorizer/trips"
@@ -220,6 +221,9 @@ func (p *Page) lines(ctx context.Context, b *bytes.Buffer, likely bool) error {
 		Menu  []ledger.Category
 	}{Menu: k.menu}
 	for _, t := range txs {
+		if t.State.HasLabelLike(evidence.Awaiting) {
+			continue // its receipt may yet say what it was
+		}
 		if was, shown := p.listed[t.ID]; likely && !(shown && was.State.Equal(t.State)) {
 			continue // answered since, or new: the line shown stands
 		}

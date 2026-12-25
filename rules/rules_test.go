@@ -260,3 +260,22 @@ func TestKeyNamesTheStartDateButNotTheState(t *testing.T) {
 		t.Errorf("key = %q, want %q", dated.Key(), want)
 	}
 }
+
+func TestRulesNameTheirPayeesUnlessBroad(t *testing.T) {
+	rs := Rules{
+		{Payee: "(?i)corner shop", Min: 100, Category: "Food"},
+		{Payee: "(?i)cafe", Category: "Food", Broad: true},
+		{Payee: "(?i)kiosk", Category: "Food", State: Rejected},
+		{Account: "Card", Category: "Food"},
+	}
+	for i := range rs {
+		if err := rs[i].check(map[string]ledger.CategoryID{"Food": 1}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for payee, want := range map[string]bool{"CORNER SHOP 12": true, "CAFE ONE": false, "KIOSK": true, "BAKERY": false} {
+		if got := rs.Names(ledger.Transaction{Payee: payee, Amount: -5, Account: ledger.Account{Name: "Card"}}); got != want {
+			t.Errorf("a rule names %s: %v, want %v", payee, got, want)
+		}
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"slices"
 	"time"
@@ -171,8 +172,13 @@ func (r runner) run(ctx context.Context, s *session, out io.Writer) error {
 	pl := trips.Placer{Settings: s.trips, List: list, Written: written, Seen: placed.Seen, Origins: origins, Last: last, Corrected: corrected(plan), From: start, Calendar: tr.calendar, Paid: ex.paid}.Place(tr.txs)
 	plan.Place(pl.Changes)
 	plan.Redecide(reverted(pl.Changes, byID), layers)
-	j := attend(txs, plan, s.attention, judged, ex.receipted)
+	j := attend(txs, plan, s.attention, judged, ex, s.rules.Names)
+	plan.Undecided = slices.DeleteFunc(plan.Undecided, func(t ledger.Transaction) bool { return j.awaiting[t.ID] != nil })
 	for id, rs := range pl.Reasons {
+		if j.awaiting[id] != nil { // asked once the wait is over, and not reported now
+			j.awaiting[id] = append(j.awaiting[id], rs...)
+			continue
+		}
 		j.reasons[id] = append(j.reasons[id], rs...)
 	}
 	weak := map[int64]bool{}
@@ -185,16 +191,26 @@ func (r runner) run(ctx context.Context, s *session, out io.Writer) error {
 		}
 		return ex.reasons[id]
 	}
+	for id := range j.renewed {
+		if j.settled[id] {
+			continue
+		}
+		j.renewed[id] = append(j.renewed[id], unexplained(id)...)
+	}
 	for _, id := range j.judged {
+		if j.settled[id] {
+			continue
+		}
 		if rs := unexplained(id); len(rs) > 0 {
 			j.reasons[id] = append(j.reasons[id], rs...)
 		}
+		if byID[id].State.HasLabelLike(evidence.Awaiting) { // its wait is over
+			j.renewed[id] = j.reasons[id]
+		}
 	}
-	for id := range j.renewed {
-		j.renewed[id] = append(j.renewed[id], unexplained(id)...)
-	}
+	maps.Copy(j.renewed, j.awaiting)
 	plan.Flag(byID, j.reasons)
-	plan.Renew(byID, j.renewed, func(label string) bool { return attention.Reason(label).Renewable() })
+	plan.Renew(byID, j.renewed, func(label string) bool { return attention.Reason(label).Renewable() || evidence.Awaiting(label) })
 	inheritSources(plan.Flags, last)
 
 	var suggestions []decide.Suggestion

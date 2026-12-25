@@ -36,13 +36,14 @@ type Config struct {
 }
 
 // Merchant is a merchant's table: the payees its charges carry, the first day its receipts
-// reach the mail (YYYY-MM-DD), the category title for each kind of part it sells, and whether
-// its charges stay home on trips.
+// reach the mail (YYYY-MM-DD), the category title for each kind of part it sells, whether
+// its charges stay home on trips, and how many days they wait for a receipt.
 type Merchant struct {
 	Payees     []string          `toml:"payees"`
 	Start      string            `toml:"start"`
 	Categories map[string]string `toml:"categories"`
 	StayHome   bool              `toml:"stay_home"`
+	Wait       int               `toml:"wait_days"`
 }
 
 // moved are the keys of Grab's settings before they moved to its merchant table.
@@ -86,7 +87,7 @@ func Load(path string) (Config, error) {
 }
 
 // Merchant is m with its table's settings: its payees, its receipts' start, its categories
-// resolved by title against cats, one for each kind m sells, and whether it stays home.
+// resolved by title against cats, one for each kind m sells, whether it stays home, and its wait.
 func (c Config) Merchant(m evidence.Merchant, cats []ledger.Category) (evidence.Merchant, error) {
 	table, ok := c.Merchants[m.Name]
 	if !ok {
@@ -127,7 +128,7 @@ func (c Config) Merchant(m evidence.Merchant, cats []ledger.Category) (evidence.
 		}
 		m.Categories[evidence.Kind(kind)] = id
 	}
-	m.Payees, m.Start, m.StayHome = table.Payees, start, table.StayHome
+	m.Payees, m.Start, m.StayHome, m.Wait = table.Payees, start, table.StayHome, table.Wait
 	return m, nil
 }
 

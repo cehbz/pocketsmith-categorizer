@@ -55,6 +55,7 @@ type Case struct {
 	Category    ledger.CategoryID // its category after the run's decision
 	Undecided   bool              // it needs review and no layer decided it
 	Receipted   bool              // a receipt accounts for its amount
+	Known       bool              // a rule names its payee
 }
 
 // History is the transactions reasons are judged against.
@@ -80,7 +81,7 @@ func NewHistory(txs []ledger.Transaction) *History {
 func (h *History) Reasons(c Case, size Size, income ledger.CategoryID) []string {
 	t := c.Transaction
 	var rs []string
-	if h.newPayee(t) {
+	if !c.Known && h.newPayee(t) {
 		rs = append(rs, NewPayee)
 	}
 	if h.large(t, c.Category, size) && !(c.Receipted && math.Abs(t.Amount) < size.Absolute) {

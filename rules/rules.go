@@ -42,6 +42,7 @@ type Rule struct {
 	Category string    `toml:"category"` // category title
 	State    string    `toml:"state"`    // "tentative", "confirmed" or "rejected"; empty means confirmed
 	From     time.Time `toml:"from"`     // first date the rule decides; zero means any date
+	Broad    bool      `toml:"broad"`    // it covers a kind of payee, such as every cafe, rather than one
 
 	payee *regexp.Regexp
 	id    ledger.CategoryID
@@ -127,12 +128,14 @@ func (r *Rule) check(ids map[string]ledger.CategoryID) error {
 	return nil
 }
 
+// concerns reports whether t has r's payee and account.
+func (r Rule) concerns(t ledger.Transaction) bool {
+	return (r.payee == nil || r.payee.MatchString(t.Payee)) && (r.Account == "" || r.Account == t.Account.Name)
+}
+
 // Matches reports whether t meets every condition of r.
 func (r Rule) Matches(t ledger.Transaction) bool {
-	if r.payee != nil && !r.payee.MatchString(t.Payee) {
-		return false
-	}
-	if r.Account != "" && r.Account != t.Account.Name {
+	if !r.concerns(t) {
 		return false
 	}
 	if r.Type == "debit" && t.Amount >= 0 || r.Type == "credit" && t.Amount <= 0 {
@@ -149,7 +152,8 @@ func (r Rule) Matches(t ledger.Transaction) bool {
 }
 
 // Key identifies the rule by its conditions and category; it changes when the rule does. An
-// empty day window and a missing start date are left out; the state isn't part of the key.
+// empty day window and a missing start date are left out; neither the state nor whether it is
+// broad is part of the key.
 func (r Rule) Key() string {
 	days := ""
 	if len(r.Days) != 0 {
@@ -219,6 +223,13 @@ func (rs Rules) Covers(t ledger.Transaction) bool {
 	return slices.ContainsFunc(rs, func(r Rule) bool {
 		r.From = time.Time{}
 		return r.Matches(t)
+	})
+}
+
+// Names reports whether a rule in any state names t's payee, one that isn't broad.
+func (rs Rules) Names(t ledger.Transaction) bool {
+	return slices.ContainsFunc(rs, func(r Rule) bool {
+		return !r.Broad && r.payee != nil && r.concerns(t)
 	})
 }
 

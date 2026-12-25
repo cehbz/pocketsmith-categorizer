@@ -15,7 +15,7 @@ func TestReplayJudgesEveryTransactionAsNew(t *testing.T) {
 		tx(4, "2026-03-10", -5, "NEW SHOP", 0),
 	}
 	known := func(t ledger.Transaction) (ledger.CategoryID, bool) { return 9, t.Payee == "OLD SHOP" }
-	got := Replay(txs, date("2026-03-01"), date("2026-03-14"), s, known)
+	got := Replay(txs, date("2026-03-01"), date("2026-03-14"), s, deciding(known))
 	if got.Reasons[NewPayee] != 1 || got.Reasons[Large] != 1 || got.Reasons[Undecided] != 1 {
 		t.Errorf("reasons = %v", got.Reasons)
 	}
@@ -27,8 +27,14 @@ func TestReplayJudgesEveryTransactionAsNew(t *testing.T) {
 func TestReplayChecksIncomeCycles(t *testing.T) {
 	s := Settings{Size: size, Income: in}
 	current := func(t ledger.Transaction) (ledger.CategoryID, bool) { return t.State.Category, false }
-	got := Replay(march(6000), date("2026-03-01"), date("2026-03-31"), s, current)
+	got := Replay(march(6000), date("2026-03-01"), date("2026-03-31"), s, deciding(current))
 	if len(got.Income) != 1 || !near(got.Income[0].Expected, 7500) {
 		t.Errorf("income = %+v", got.Income)
 	}
 }
+
+// deciding are rules that decide as it does and name no payee.
+type deciding func(ledger.Transaction) (ledger.CategoryID, bool)
+
+func (d deciding) Decide(t ledger.Transaction) (ledger.CategoryID, bool) { return d(t) }
+func (d deciding) Names(ledger.Transaction) bool                         { return false }

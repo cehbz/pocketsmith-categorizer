@@ -20,6 +20,11 @@ type State struct {
 // HasLabel reports whether the state carries label.
 func (s State) HasLabel(label string) bool { return slices.Contains(s.Labels, label) }
 
+// HasLabelLike reports whether the state carries a label like reports true for.
+func (s State) HasLabelLike(like func(label string) bool) bool {
+	return slices.ContainsFunc(s.Labels, like)
+}
+
 // Equal reports whether s and o match, ignoring label order.
 func (s State) Equal(o State) bool {
 	if s.Category != o.Category || s.NeedsReview != o.NeedsReview || len(s.Labels) != len(o.Labels) {

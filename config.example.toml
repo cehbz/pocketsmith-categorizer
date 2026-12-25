@@ -12,6 +12,7 @@ account_id = 1234567
 [merchants.grab]
 payees = ["WWW.GRAB.COM", "GRABTAXI"]
 start = "2026-01-01"
+wait_days = 14     # days a charge waits for its receipt before it needs review; 0 when absent
 
 [merchants.grab.categories]
 ride = "Transport"

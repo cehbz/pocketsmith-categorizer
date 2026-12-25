@@ -14,6 +14,7 @@ import (
 	"github.com/cehbz/pocketsmith-categorizer/decide"
 	"github.com/cehbz/pocketsmith-categorizer/ledger"
 	"github.com/cehbz/pocketsmith-categorizer/report"
+	"github.com/cehbz/pocketsmith-categorizer/rules"
 	"github.com/cehbz/pocketsmith-categorizer/tripfile"
 	"github.com/cehbz/pocketsmith-categorizer/trips"
 )
@@ -63,13 +64,17 @@ func replayCmd(ctx context.Context, args []string, out io.Writer) error {
 			users++
 		}
 	}
-	decideRule := func(t ledger.Transaction) (ledger.CategoryID, bool) {
-		d, ok := s.rules.Decide(t)
-		return d.Category, ok
-	}
-	tally := attention.Replay(all, from, s.today, s.attention, decideRule)
+	tally := attention.Replay(all, from, s.today, s.attention, categoryRules{s.rules})
 	return report.WriteReplay(out, report.Replay{From: from, To: s.today, Users: users, Stats: s.rules.Replay(txs), Titles: s.titles,
 		Attention: &tally, Tolerance: s.attention.Income.Tolerance, Trips: inferred})
+}
+
+// categoryRules are rules whose decisions are categories alone.
+type categoryRules struct{ rules.Rules }
+
+func (r categoryRules) Decide(t ledger.Transaction) (ledger.CategoryID, bool) {
+	d, ok := r.Rules.Decide(t)
+	return d.Category, ok
 }
 
 // replayLead is the days of history replay reads before the period.

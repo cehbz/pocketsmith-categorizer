@@ -29,13 +29,19 @@ type Tally struct {
 	Income   []Cycle        // the income cycles whose bills fall in the period
 }
 
+// Rules are the user's rules as attention needs them.
+type Rules interface {
+	Decide(ledger.Transaction) (ledger.CategoryID, bool)
+	Names(ledger.Transaction) bool // whether one names the transaction's payee
+}
+
 // Replay judges every transaction dated from through to as if it were new and needed
-// review, undecided where decide abstains; txs also holds the history before from.
-func Replay(txs []ledger.Transaction, from, to time.Time, s Settings, decide func(ledger.Transaction) (ledger.CategoryID, bool)) Tally {
+// review, undecided where rules don't decide it; txs also holds the history before from.
+func Replay(txs []ledger.Transaction, from, to time.Time, s Settings, rules Rules) Tally {
 	cats := map[int64]ledger.CategoryID{}
 	decided := map[int64]bool{}
 	for _, t := range txs {
-		cat, ok := decide(t)
+		cat, ok := rules.Decide(t)
 		if !ok {
 			cat = t.State.Category
 		}
@@ -47,7 +53,7 @@ func Replay(txs []ledger.Transaction, from, to time.Time, s Settings, decide fun
 		if t.Date.Before(from) || t.Date.After(to) {
 			continue
 		}
-		rs := h.Reasons(Case{Transaction: t, Category: cats[t.ID], Undecided: !decided[t.ID]}, s.Size, s.Income.Category)
+		rs := h.Reasons(Case{Transaction: t, Category: cats[t.ID], Undecided: !decided[t.ID], Known: rules.Names(t)}, s.Size, s.Income.Category)
 		if len(rs) == 0 {
 			continue
 		}

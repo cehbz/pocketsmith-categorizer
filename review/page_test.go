@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/cehbz/pocketsmith-categorizer/evidence"
 	"github.com/cehbz/pocketsmith-categorizer/ledger"
 	"github.com/cehbz/pocketsmith-categorizer/trips"
 )
@@ -190,4 +191,14 @@ func TestAHistoryThatCantBeReadIsSaidRatherThanAnOldOneServed(t *testing.T) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	t.Error("the page never says that the history can't be read")
+}
+
+func TestATransactionAwaitingItsReceiptIsntShown(t *testing.T) {
+	w := waiting("RIDES CO", eatingOut).Transaction
+	w.State.Labels = []string{evidence.AwaitingReceipt("rides")}
+	p := &Page{Ledger: memory{7: w, 8: waiting("CORNER SHOP", eatingOut).Transaction}, Answers: filepath.Join(t.TempDir(), "answers.json"), Trips: noTrips, Now: time.Now}
+	body := ask(t, p, httptest.NewRequest("GET", "http://localhost:8791/lines", nil), http.StatusOK)
+	if strings.Contains(body, "RIDES CO") || !strings.Contains(body, "CORNER SHOP") {
+		t.Errorf("the lines are %s, want only the shop's", body)
+	}
 }
