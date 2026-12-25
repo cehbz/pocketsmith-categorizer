@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/cehbz/pocketsmith-categorizer/attention"
 	"github.com/cehbz/pocketsmith-categorizer/evidence"
 	"github.com/cehbz/pocketsmith-categorizer/ledger"
 	"github.com/cehbz/pocketsmith-categorizer/report"
@@ -41,6 +42,7 @@ type Page struct {
 	Ledger  Ledger
 	Answers string                     // the file the answers to transactions still in review are kept in
 	Trips   func() (trips.List, error) // the user's trips, which the questions name
+	Size    attention.Size             // when an amount is large, which the questions say
 	Now     func() time.Time
 
 	mu     sync.Mutex            // guards what follows and the answers' file, never held while the ledger is asked
@@ -328,7 +330,7 @@ type line struct {
 
 func (p *Page) line(k *past, list trips.List, t Transaction, note string) line {
 	l := line{ID: t.ID, Date: t.Date.Format("Jan 2"), Payee: t.Payee, Account: t.Account.Name, Amount: report.Amount(t.Amount), Credit: t.Amount > 0,
-		Category: k.titles[t.State.Category], Shown: t.State.Category, Note: note, Waiting: t.State.NeedsReview, Questions: t.Questions(list.Named)}
+		Category: k.titles[t.State.Category], Shown: t.State.Category, Note: note, Waiting: t.State.NeedsReview, Questions: t.Questions(list.Named, p.Size)}
 	_, l.Undo = p.before[t.ID]
 	for _, c := range k.history.Likely(t) {
 		if title := k.titles[c]; title != "" && len(l.Likely) < offered {

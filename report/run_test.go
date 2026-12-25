@@ -297,6 +297,18 @@ func TestAnOverriddenDecisionOfAnotherLayerNeedsTheUser(t *testing.T) {
 	}
 }
 
+func TestAnAmountAlwaysLookedAtIsReportedAsThatRatherThanAsUnusual(t *testing.T) {
+	r := Run{
+		Reasons:      map[int64][]string{2: {attention.Large}},
+		Transactions: map[int64]ledger.Transaction{2: rtx(2, "LANDLORD", 9)},
+		Size:         attention.Size{Absolute: 12},
+	}
+	out := write(t, r)
+	if b, _ := body(out, "Review Reasons"); b != "Feb 1 LANDLORD −12.50 $12 or more" {
+		t.Errorf("Review Reasons = %q\n%s", b, out)
+	}
+}
+
 func TestReviewReasonsReadAsPhrases(t *testing.T) {
 	r := Run{
 		Flags:        []categorize.Change{{Charge: 2, Before: ledger.State{Category: 9}, After: ledger.State{Category: 9, NeedsReview: true}}},

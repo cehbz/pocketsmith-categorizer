@@ -32,6 +32,7 @@ type Run struct {
 	Reasons        map[int64][]string  // why each transaction put in review needs the user
 	Income         []attention.Cycle   // income cycles checked
 	Tolerance      float64             // income mismatch tolerance
+	Size           attention.Size      // when an amount is large
 	Corrections    []categorize.Change // categorizer labels removed after the user recategorized
 	Amendments     []categorize.Change // corrections of a layer's decision: Source is what decided, Before its category, After the user's
 	Undecided      []ledger.Transaction
@@ -300,11 +301,14 @@ func (r Run) undecided() section {
 func (r Run) reviewReasons() section {
 	t := table{cols: []column{{}, {}, {right: true}, {}}}
 	for _, id := range byDate(r.Reasons, r.Transactions) {
-		phrases := make([]string, len(r.Reasons[id]))
+		said := make([]string, len(r.Reasons[id]))
 		for i, l := range r.Reasons[id] {
-			phrases[i] = Phrase(l)
+			said[i] = Phrase(l)
+			if l == attention.Large {
+				said[i] = Large(phrases, r.Size, r.Transactions[id].Amount)
+			}
 		}
-		t.rows = append(t.rows, append(r.charge(id), strings.Join(phrases, ", ")))
+		t.rows = append(t.rows, append(r.charge(id), strings.Join(said, ", ")))
 	}
 	s := tabled("Review Reasons", t)
 	s.quiet = true

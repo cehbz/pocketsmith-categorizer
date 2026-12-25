@@ -11,6 +11,7 @@ import (
 
 	api "github.com/cehbz/pocketsmith"
 
+	"github.com/cehbz/pocketsmith-categorizer/attention"
 	"github.com/cehbz/pocketsmith-categorizer/config"
 	"github.com/cehbz/pocketsmith-categorizer/pocketsmith"
 	"github.com/cehbz/pocketsmith-categorizer/retry"
@@ -52,7 +53,8 @@ func pageCmd(ctx context.Context, args []string) error {
 			list, _, err := tripfile.File{List: config.TripsPath(home), Written: config.WrittenTripsPath(home)}.Load()
 			return list, err
 		},
-		Now: time.Now,
+		Size: attention.Size{Absolute: cfg.Attention.Large, SD: cfg.Attention.SD},
+		Now:  time.Now,
 	}
 	p.Read() // it takes about a minute, so before the page is first opened
 	return http.Serve(l, p)

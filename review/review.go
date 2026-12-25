@@ -17,8 +17,10 @@ import (
 	"github.com/cehbz/pocketsmith-categorizer/attention"
 	"github.com/cehbz/pocketsmith-categorizer/decide"
 	"github.com/cehbz/pocketsmith-categorizer/evidence"
+	"github.com/cehbz/pocketsmith-categorizer/internal/wording"
 	"github.com/cehbz/pocketsmith-categorizer/learn"
 	"github.com/cehbz/pocketsmith-categorizer/ledger"
+	"github.com/cehbz/pocketsmith-categorizer/report"
 	"github.com/cehbz/pocketsmith-categorizer/trips"
 )
 
@@ -47,8 +49,8 @@ func (t Transaction) ItsOK() (ledger.State, error) {
 }
 
 // Questions are what the transaction's reasons for review ask the user; onTrip reports whether a
-// label names one of the user's trips.
-func (t Transaction) Questions(onTrip func(label string) bool) []string {
+// label names one of the user's trips, and size is when an amount is large.
+func (t Transaction) Questions(onTrip func(label string) bool, size attention.Size) []string {
 	var qs []string
 	missing := false // the evidence that would have decided it
 	for _, l := range t.State.Labels {
@@ -57,7 +59,11 @@ func (t Transaction) Questions(onTrip func(label string) bool) []string {
 		}
 	}
 	for _, r := range attention.Reasons {
-		if t.State.HasLabel(string(r)) && !(missing && r == attention.Undecided) {
+		switch {
+		case !t.State.HasLabel(string(r)), missing && r == attention.Undecided:
+		case r == attention.Large:
+			qs = append(qs, report.Large(asks, size, t.Amount))
+		default:
 			qs = append(qs, asks[string(r)])
 		}
 	}
@@ -80,16 +86,7 @@ func (t Transaction) Questions(onTrip func(label string) bool) []string {
 var questionsFile string
 
 // asks is the question for each reason, from questions.md.
-var asks = func() map[string]string {
-	m := map[string]string{}
-	for line := range strings.Lines(questionsFile) {
-		if item, ok := strings.CutPrefix(line, "- "); ok {
-			reason, question, _ := strings.Cut(strings.TrimSpace(item), ": ")
-			m[reason] = question
-		}
-	}
-	return m
-}()
+var asks = wording.Read(questionsFile)
 
 // Categorize gives the transaction the user's category: it leaves review. Its labels are those the
 // user changing it in PocketSmith would leave, the categorizer's included, by which the next run

@@ -108,14 +108,24 @@ func TestATransactionAsksWhatItsReasonsNeedToKnow(t *testing.T) {
 		{[]string{"attention-new-payee", "attention-duplicate"}, []string{"Do you know this payee? It is new.", "Were you charged twice? The same amount was charged within three days."}},
 		{[]string{"holiday"}, nil},
 	} {
-		if got := waiting("RIDES CO", transport, c.labels...).Questions(onTrip); !slices.Equal(got, c.want) {
+		if got := waiting("RIDES CO", transport, c.labels...).Questions(onTrip, attention.Size{Absolute: 500}); !slices.Equal(got, c.want) {
 			t.Errorf("%v asks %q, want %q", c.labels, got, c.want)
 		}
 	}
 }
 
+func TestAnAmountAlwaysLookedAtSaysSoRatherThanThatItIsUnusual(t *testing.T) {
+	rent := waiting("LANDLORD", transport, string(attention.Large))
+	for amount, want := range map[float64]string{-1600: "Is the amount right? It is $1,500 or more.", -1500: "Is the amount right? It is $1,500 or more.", -1499: "Is the amount right? It is more than usual."} {
+		rent.Amount = amount
+		if got := rent.Questions(func(string) bool { return false }, attention.Size{Absolute: 1500}); !slices.Equal(got, []string{want}) {
+			t.Errorf("%v asks %q, want %q", amount, got, want)
+		}
+	}
+}
+
 func TestEveryReasonAsksAQuestion(t *testing.T) {
-	asked := []string{"no evidence", "booking", "on a trip", "on a trip in doubt", "at home in doubt"}
+	asked := []string{"no evidence", "always large", "booking", "on a trip", "on a trip in doubt", "at home in doubt"}
 	for _, r := range attention.Reasons {
 		asked = append(asked, string(r))
 	}

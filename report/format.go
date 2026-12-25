@@ -1,6 +1,7 @@
 package report
 
 import (
+	_ "embed"
 	"fmt"
 	"math"
 	"regexp"
@@ -12,21 +13,15 @@ import (
 	"github.com/cehbz/pocketsmith-categorizer/attention"
 	"github.com/cehbz/pocketsmith-categorizer/evidence"
 	"github.com/cehbz/pocketsmith-categorizer/internal/day"
+	"github.com/cehbz/pocketsmith-categorizer/internal/wording"
 	"github.com/cehbz/pocketsmith-categorizer/trips"
 )
 
-// phrases are the attention labels in plain words.
-var phrases = map[string]string{
-	attention.NewPayee:       "new payee",
-	attention.Large:          "larger than usual",
-	attention.Duplicate:      "possible duplicate",
-	attention.Undecided:      "no category decided",
-	attention.MonthlyIncome:  "monthly income",
-	attention.IncomeMismatch: "income off the estimate",
-	attention.WeakCardMatch:  "card record shares no word with the payee",
-	trips.Placed:             "placed on a trip",
-	trips.Unsure:             "trip placement in doubt",
-}
+//go:embed phrases.md
+var phrasesFile string
+
+// phrases is how each attention label reads, from phrases.md.
+var phrases = wording.Read(phrasesFile)
 
 // Phrase is an attention label in plain words; an unknown one is shown without its prefix.
 func Phrase(label string) string {
@@ -57,6 +52,15 @@ func Amount(v float64) string {
 		return "+" + s
 	}
 	return s
+}
+
+// Large is what words say of a large amount: that it is unusual or, when size always calls it
+// large, that it is at least that limit, given in whole dollars when it is.
+func Large(words map[string]string, size attention.Size, amount float64) string {
+	if !size.Always(amount) {
+		return words[attention.Large]
+	}
+	return strings.ReplaceAll(words["always large"], "{limit}", "$"+strings.TrimSuffix(money(size.Absolute), ".00"))
 }
 
 // money is v unsigned, with thousands separators.

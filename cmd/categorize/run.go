@@ -270,7 +270,7 @@ func (r runner) run(ctx context.Context, s *session, out io.Writer) error {
 		RulesAdded: proposals, RulesAmended: revision.Amended, Threshold: threshold, ThresholdFound: found, Trials: trials,
 		Titles: s.titles, Transactions: byID,
 		Flags: plan.Flags, FlagsApplied: flags, Reasons: landed(j.reasons, unwritten),
-		Income: j.cycles, Tolerance: s.attention.Income.Tolerance,
+		Income: j.cycles, Tolerance: s.attention.Income.Tolerance, Size: s.attention.Size,
 		TripsAdded: withEvidence(listed.Added, tr.inferred), TripVersions: trips.Without(pl.Versions, trips.Names(listing.Added)), Hints: hints,
 		Receipts: ex.receipts, NewHints: len(newHints), NewUnreadable: len(newUnreadable),
 	})

@@ -49,6 +49,9 @@ type Size struct {
 	SD       float64 // standard deviations above the history's mean log amount
 }
 
+// Always reports whether amount is large whatever is usual.
+func (s Size) Always(amount float64) bool { return s.Absolute > 0 && math.Abs(amount) >= s.Absolute }
+
 // Case is a transaction as the run leaves it before attention.
 type Case struct {
 	Transaction ledger.Transaction
@@ -84,7 +87,7 @@ func (h *History) Reasons(c Case, size Size, income ledger.CategoryID) []string 
 	if !c.Known && h.newPayee(t) {
 		rs = append(rs, NewPayee)
 	}
-	if h.large(t, c.Category, size) && !(c.Receipted && math.Abs(t.Amount) < size.Absolute) {
+	if h.large(t, c.Category, size) && !(c.Receipted && !size.Always(t.Amount)) {
 		rs = append(rs, Large)
 	}
 	if h.duplicate(t) {
@@ -125,7 +128,7 @@ func (h *History) newPayee(t ledger.Transaction) bool {
 
 func (h *History) large(t ledger.Transaction, category ledger.CategoryID, size Size) bool {
 	a := math.Abs(t.Amount)
-	if a >= size.Absolute {
+	if size.Always(t.Amount) {
 		return true
 	}
 	if a == 0 {
